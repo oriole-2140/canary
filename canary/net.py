@@ -1069,6 +1069,16 @@ async def request(port: int, msg: dict, host="127.0.0.1", timeout=10.0, chain_id
         link.send(msg)
         await w.drain()
         if msg.get("type") != "query":
+            # Close politely: finish writing, then read until the node closes its side. Closing a socket that
+            # still holds unread gossip makes the system reset the link, and a reset can discard the message
+            # the node has received but not yet read; a busy node then drops our transaction.
+            try:
+                if w.can_write_eof():
+                    w.write_eof()
+                while await asyncio.wait_for(link.recv(), min(timeout, 5.0)) is not None:
+                    pass
+            except (asyncio.TimeoutError, ConnectionError, OSError, ValueError, FrameError):
+                pass
             return None
         while True:                                                  # skip gossip until the reply
             m = await asyncio.wait_for(link.recv(), timeout)
