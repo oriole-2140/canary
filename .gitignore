@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Local devnet data
+devnet/
+
+# Author signing key: never publish
+author/
+
+# Private working notes (not part of the public project)
+listing/
+/index.html
+.claude/

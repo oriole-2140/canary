@@ -1,0 +1,312 @@
+{
+ "chain_id": "canary-devnet-1",
+ "height": 5,
+ "tip": "1b4af485cb5dba21c0ed94d838fa8af92b34dd620b32edd6469becbd90c01c20",
+ "phase": "normal",
+ "ecc_alarm": false,
+ "pot": 500000000012000,
+ "minted": 600006000000000,
+ "max_supply": 10000000000000000,
+ "coin": 100000000,
+ "validators": 1,
+ "bonded": 0,
+ "accounts": 5,
+ "ladder": [
+  {
+   "id": "ecc-160",
+   "kind": "ecc",
+   "label": "Elliptic curve 160-bit (secp160r1)",
+   "share_bp": 800,
+   "effect": null,
+   "curve": "secp160r1",
+   "bits": 160,
+   "Qx": "0xca71dd58626d123c35422caf5f0a3c5e282c3c07",
+   "Qy": "0x4452a71c1fedaeeb4ab165d488bdce0bb06c631a",
+   "claimed": null
+  },
+  {
+   "id": "ecc-192",
+   "kind": "ecc",
+   "label": "Elliptic curve 192-bit (P-192)",
+   "share_bp": 1200,
+   "effect": "ecc_alarm",
+   "curve": "secp192r1",
+   "bits": 192,
+   "Qx": "0x2168d43fa050d56f0ef7f85d5e54cd3c11ed8912086e1164",
+   "Qy": "0x6dfa6a372247bd553805a15f5f5fe0d6b90dfc86ad338dd6",
+   "claimed": null
+  },
+  {
+   "id": "ecc-224",
+   "kind": "ecc",
+   "label": "Elliptic curve 224-bit (P-224)",
+   "share_bp": 1500,
+   "effect": "ecc_alarm",
+   "curve": "secp224r1",
+   "bits": 224,
+   "Qx": "0x16f0a8947f931918f36153cc6e80c79dd821e4047fc8488529953702",
+   "Qy": "0xb4c2bdb0dec818564fba9287a8bdf8a13a48d18882b7714053b9cee4",
+   "claimed": null
+  },
+  {
+   "id": "ecc-256",
+   "kind": "ecc",
+   "label": "Elliptic curve 256-bit (secp256k1, the Bitcoin curve)",
+   "share_bp": 2500,
+   "effect": "ecc_alarm",
+   "curve": "secp256k1",
+   "bits": 256,
+   "Qx": "0x4bfa7c756713039dadc647d4e48054f71aa31a4fc44ed33b4e4842cfda28e3cc",
+   "Qy": "0x2f293fbb38eed625e6b7bbdedb353c72ecfba3ae79d0d4c1c7d35206e7f1f9aa",
+   "claimed": null
+  },
+  {
+   "id": "sis-58",
+   "kind": "sis",
+   "label": "Lattice calibration rung, about 2^58 (n=94)",
+   "share_bp": 300,
+   "effect": null,
+   "n": 94,
+   "m": 376,
+   "q": 3329,
+   "beta": 7,
+   "est": {
+    "b": 198,
+    "classical": 57.9,
+    "quantum": 52.6,
+    "margin": 63.9
+   },
+   "claimed": null
+  },
+  {
+   "id": "sis-74",
+   "kind": "sis",
+   "label": "Lattice calibration rung, about 2^74 (n=115)",
+   "share_bp": 600,
+   "effect": null,
+   "n": 115,
+   "m": 460,
+   "q": 3329,
+   "beta": 7,
+   "est": {
+    "b": 253,
+    "classical": 73.9,
+    "quantum": 67.0,
+    "margin": 47.9
+   },
+   "claimed": null
+  },
+  {
+   "id": "sis-89",
+   "kind": "sis",
+   "label": "Lattice rung, about 2^89 (n=135), alert",
+   "share_bp": 1000,
+   "effect": "alert",
+   "n": 135,
+   "m": 540,
+   "q": 3329,
+   "beta": 7,
+   "est": {
+    "b": 306,
+    "classical": 89.4,
+    "quantum": 81.1,
+    "margin": 32.4
+   },
+   "claimed": null
+  },
+  {
+   "id": "sis-98",
+   "kind": "sis",
+   "label": "Lattice rung, about 2^98 (n=146), alert",
+   "share_bp": 1200,
+   "effect": "alert",
+   "n": 146,
+   "m": 584,
+   "q": 3329,
+   "beta": 7,
+   "est": {
+    "b": 335,
+    "classical": 97.8,
+    "quantum": 88.8,
+    "margin": 24.0
+   },
+   "claimed": null
+  },
+  {
+   "id": "sis-105",
+   "kind": "sis",
+   "label": "Lattice rung, about 2^105 (n=156), rescue",
+   "share_bp": 2000,
+   "effect": "rescue",
+   "n": 156,
+   "m": 624,
+   "q": 3329,
+   "beta": 7,
+   "est": {
+    "b": 361,
+    "classical": 105.4,
+    "quantum": 95.7,
+    "margin": 16.4
+   },
+   "claimed": null
+  },
+  {
+   "id": "sis-105b",
+   "kind": "sis",
+   "label": "Lattice rung, about 2^105 (n=156, second seed), rescue",
+   "share_bp": 2000,
+   "effect": "rescue",
+   "n": 156,
+   "m": 624,
+   "q": 3329,
+   "beta": 7,
+   "est": {
+    "b": 361,
+    "classical": 105.4,
+    "quantum": 95.7,
+    "margin": 16.4
+   },
+   "claimed": null
+  },
+  {
+   "id": "msis-74",
+   "kind": "msis",
+   "label": "Module lattice calibration rung over the ML-DSA ring, about 2^74",
+   "share_bp": 600,
+   "effect": null,
+   "N": 256,
+   "q": 8380417,
+   "k": 1,
+   "l": 4,
+   "beta": 835,
+   "n": 256,
+   "m": 1024,
+   "est": {
+    "b": 252,
+    "classical": 73.7,
+    "quantum": 66.9,
+    "margin": 48.1
+   },
+   "claimed": null
+  },
+  {
+   "id": "msis-98",
+   "kind": "msis",
+   "label": "Module lattice rung over the ML-DSA ring, about 2^98, alert",
+   "share_bp": 1200,
+   "effect": "alert",
+   "N": 256,
+   "q": 8380417,
+   "k": 1,
+   "l": 4,
+   "beta": 330,
+   "n": 256,
+   "m": 1024,
+   "est": {
+    "b": 335,
+    "classical": 97.8,
+    "quantum": 88.8,
+    "margin": 24.0
+   },
+   "claimed": null
+  },
+  {
+   "id": "msis-106",
+   "kind": "msis",
+   "label": "Module lattice rung over the ML-DSA ring, about 2^106, rescue",
+   "share_bp": 2000,
+   "effect": "rescue",
+   "N": 256,
+   "q": 8380417,
+   "k": 1,
+   "l": 4,
+   "beta": 258,
+   "n": 256,
+   "m": 1024,
+   "est": {
+    "b": 362,
+    "classical": 105.7,
+    "quantum": 95.9,
+    "margin": 16.1
+   },
+   "claimed": null
+  },
+  {
+   "id": "msis-106b",
+   "kind": "msis",
+   "label": "Module lattice rung over the ML-DSA ring, about 2^106 (second seed), rescue",
+   "share_bp": 2000,
+   "effect": "rescue",
+   "N": 256,
+   "q": 8380417,
+   "k": 1,
+   "l": 4,
+   "beta": 258,
+   "n": 256,
+   "m": 1024,
+   "est": {
+    "b": 362,
+    "classical": 105.7,
+    "quantum": 95.9,
+    "margin": 16.1
+   },
+   "claimed": null
+  }
+ ],
+ "blocks": [
+  {
+   "height": 5,
+   "hash": "1b4af485cb5dba21c0ed94d838fa8af92b34dd620b32edd6469becbd90c01c20",
+   "time": 1797000360,
+   "txs": 1,
+   "types": [
+    "transfer"
+   ]
+  },
+  {
+   "height": 4,
+   "hash": "109585b4652f6252a8e6c3bd5490cbe87341ec2fd9424dd3b159b541fc17570d",
+   "time": 1797000300,
+   "txs": 1,
+   "types": [
+    "transfer"
+   ]
+  },
+  {
+   "height": 3,
+   "hash": "f24e990b37a37c95d7685ae478b2ee5a3a472ec7807d757835852add30348914",
+   "time": 1797000240,
+   "txs": 1,
+   "types": [
+    "transfer"
+   ]
+  },
+  {
+   "height": 2,
+   "hash": "909cee694e96eb215a15572820677265ccd439b54e1178f3993194e9ba86a986",
+   "time": 1797000180,
+   "txs": 1,
+   "types": [
+    "transfer"
+   ]
+  },
+  {
+   "height": 1,
+   "hash": "a06545db45473fc8f2fb46da884897ad02f57df0617869d174aa772e941d1755",
+   "time": 1797000120,
+   "txs": 1,
+   "types": [
+    "transfer"
+   ]
+  },
+  {
+   "height": 0,
+   "hash": "1a392ab38e70f38368d3e7bd5c707977438730d5b22f0284ff231d658d69cb18",
+   "time": 1797000060,
+   "txs": 1,
+   "types": [
+    "transfer"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+/* VOICE Academic preprint. White paper, black ink, no decoration; speaks through numbering, figures and equations
+IDEA A conference preprint: centred title block, indented abstract, numbered sections, captioned figures and tables, right-aligned equation numbers
+PICTURE Figure 1 (system architecture) right below the abstract, then key derivation, state machine and claim sequence
+COLOUR Pure white page (white even at night), ink #111, grey rules, one canary-yellow accent (the ladder in the figures)
+TYPE Source Serif 4 for text and headings, KaTeX for math, JetBrains Mono for code and algorithms
+LAYOUT One 760px column; wide figures fill it and scroll sideways on phones */
+:root{color-scheme:light;--ink:#111;--soft:#555;--line:#cfcfcf;--tint:#f5f5f5;--canary:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+html{background:#e9e9e9;scroll-padding-top:16px}
+body{margin:0;color:var(--ink);font:17px/1.7 "Source Serif 4",Georgia,"Batang",serif;overflow-x:clip}
+:lang(en) body,body:lang(en){font-family:"Source Serif 4",Georgia,serif}
+.sheet{max-width:860px;margin:24px auto;background:#fff;padding:56px clamp(18px,6vw,72px) 64px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media(max-width:700px){html{background:#fff}.sheet{margin:0;box-shadow:none;padding-top:28px}}
+.bar{max-width:860px;margin:0 auto;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px clamp(16px,2vw,0px) 0;font:14px/1.4 system-ui,sans-serif}
+.bar a{color:#333;text-decoration:none;padding:8px 10px;border-radius:6px;min-height:40px;display:inline-flex;align-items:center}
+.bar a:hover,.bar a:focus-visible{background:#fff;outline:2px solid var(--canary)}
+.bar nav{display:flex;gap:4px;flex-wrap:wrap}
+header.title{text-align:center;margin-bottom:28px}
+header.title .venue{font-size:14px;color:var(--soft);margin-bottom:14px;font-family:system-ui,sans-serif}
+h1{font-size:clamp(26px,3.6vw,34px);line-height:1.25;font-weight:700;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+.author{font-size:17px}
+.author small{display:block;font-size:14px;color:var(--soft)}
+.abstract{margin:30px clamp(0px,4vw,40px) 10px;font-size:15.5px;line-height:1.65}
+.abstract b{display:block;text-align:center;font-size:15px;margin-bottom:6px}
+.kw{margin:10px clamp(0px,4vw,40px) 34px;font-size:14.5px}
+h2{font-size:21px;font-weight:700;margin:40px 0 12px;line-height:1.3}
+h3{font-size:17.5px;font-weight:700;font-style:italic;margin:24px 0 8px}
+p{margin:0 0 14px;text-align:justify;hyphens:auto}
+:lang(ko) p{text-align:left;word-break:keep-all}
+a{color:#1a3e8c}
+ul,ol{padding-left:24px;margin:0 0 14px}
+li{margin-bottom:6px}
+code{font-family:"JetBrains Mono",Consolas,monospace;font-size:.86em;background:var(--tint);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+.eq{display:flex;align-items:center;gap:12px;margin:14px 0 16px}
+.eq .m{flex:1;overflow-x:auto;overflow-y:hidden;text-align:center;padding:4px 0}
+.eq .n{flex:none;font-size:15px}
+.tex-raw{font-family:"JetBrains Mono",Consolas,monospace;font-size:14px;white-space:pre-wrap}
+figure{margin:26px 0}
+.figbox{overflow-x:auto;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line);padding:14px 0}
+.figbox svg{display:block;width:100%;min-width:640px;height:auto}
+figcaption,.cap{font-size:14.5px;line-height:1.55;margin-top:8px}
+figcaption b,.cap b{font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 4px}
+thead tr{border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink)}
+tbody tr:last-child{border-bottom:1.5px solid var(--ink)}
+th,td{text-align:left;padding:7px 10px;vertical-align:top}
+th{font-weight:700}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tw{overflow-x:auto;margin:18px 0 22px}
+.tw .cap{margin:0 0 6px}
+.algo{border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);margin:22px 0;font-size:15px}
+.algo .h{border-bottom:1px solid var(--ink);padding:6px 0;font-weight:700}
+.algo ol{font-family:"JetBrains Mono",Consolas,"Cambria Math","Segoe UI Symbol","STIX Two Math",monospace;font-size:13.5px;line-height:1.7;margin:8px 0;padding-left:34px}
+.algo ol li{margin:0}
+.algo .k{font-weight:700}
+.algo .c{color:var(--soft)}
+.def{margin:16px 0;padding-left:14px;border-left:3px solid var(--ink)}
+.refs{font-size:14.5px;padding-left:0;list-style:none;counter-reset:r}
+.refs li{counter-increment:r;padding-left:34px;position:relative}
+.refs li::before{content:"[" counter(r) "]";position:absolute;left:0}
+.note{font-size:14px;color:var(--soft)}
+.author .fp{font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;letter-spacing:.02em;margin-top:4px;overflow-wrap:anywhere}
+footer.end .sig{text-align:left;color:var(--ink);font-size:14px;margin-bottom:10px}
+footer.end{margin-top:40px;border-top:1px solid var(--line);padding-top:12px;font-size:13.5px;color:var(--soft);font-family:system-ui,sans-serif}
+@media(max-width:600px){body{font-size:16.5px}table{font-size:13.5px}th,td{padding:6px 5px}.eq .n{font-size:13.5px}}
+@media print{html{background:#fff}.bar{display:none}.sheet{box-shadow:none;margin:0;max-width:none}}

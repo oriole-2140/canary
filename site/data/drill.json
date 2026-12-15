@@ -1,0 +1,188 @@
+{
+ "chain_id": "canary-drill-1",
+ "timeline": [
+  {
+   "height": 0,
+   "phase": "normal",
+   "ecc_alarm": false,
+   "note": "first block after genesis",
+   "alice": 1000.0,
+   "bob": 0.0,
+   "carol": 500.0,
+   "pot": 10000.0
+  },
+  {
+   "height": 1,
+   "phase": "normal",
+   "ecc_alarm": false,
+   "note": "normal-phase transfer",
+   "alice": 899.9999,
+   "bob": 120.0,
+   "carol": 500.0,
+   "pot": 10000.00004
+  },
+  {
+   "height": 2,
+   "phase": "normal",
+   "ecc_alarm": false,
+   "note": "toy-ecc broken: commit",
+   "alice": 899.9999,
+   "bob": 120.0,
+   "carol": 500.0,
+   "pot": 10000.00004
+  },
+  {
+   "height": 3,
+   "phase": "normal",
+   "ecc_alarm": true,
+   "note": "toy-ecc broken: reveal, reward paid",
+   "alice": 899.9999,
+   "bob": 120.0,
+   "carol": 500.0,
+   "pot": 9000.000036
+  },
+  {
+   "height": 4,
+   "phase": "normal",
+   "ecc_alarm": true,
+   "note": "toy-sis-a broken: commit",
+   "alice": 899.9999,
+   "bob": 120.0,
+   "carol": 500.0,
+   "pot": 9000.000036
+  },
+  {
+   "height": 5,
+   "phase": "alert",
+   "ecc_alarm": true,
+   "note": "toy-sis-a broken: reveal, reward paid",
+   "alice": 899.9999,
+   "bob": 120.0,
+   "carol": 500.0,
+   "pot": 8100.0000324
+  },
+  {
+   "height": 6,
+   "phase": "alert",
+   "ecc_alarm": true,
+   "note": "alert-phase transfer",
+   "alice": 849.9998,
+   "bob": 170.0,
+   "carol": 500.0,
+   "pot": 8100.0000524
+  },
+  {
+   "height": 7,
+   "phase": "alert",
+   "ecc_alarm": true,
+   "note": "toy-sis-b broken: commit",
+   "alice": 849.9998,
+   "bob": 170.0,
+   "carol": 500.0,
+   "pot": 8100.0000524
+  },
+  {
+   "height": 8,
+   "phase": "alert",
+   "ecc_alarm": true,
+   "note": "toy-sis-b broken: reveal, reward paid",
+   "alice": 849.9998,
+   "bob": 170.0,
+   "carol": 500.0,
+   "pot": 6480.00004192
+  },
+  {
+   "height": 9,
+   "phase": "alert",
+   "ecc_alarm": true,
+   "note": "toy-sis-c broken: commit",
+   "alice": 849.9998,
+   "bob": 170.0,
+   "carol": 500.0,
+   "pot": 6480.00004192
+  },
+  {
+   "height": 10,
+   "phase": "rescue",
+   "ecc_alarm": true,
+   "note": "toy-sis-c broken: reveal, reward paid",
+   "alice": 849.9998,
+   "bob": 170.0,
+   "carol": 500.0,
+   "pot": 5184.00003354
+  },
+  {
+   "height": 11,
+   "phase": "rescue",
+   "ecc_alarm": true,
+   "note": "rescue-phase transfer",
+   "alice": 849.9998,
+   "bob": 669.0,
+   "carol": 0.9999,
+   "pot": 5184.00005354
+  }
+ ],
+ "attempts": [
+  {
+   "phase": "normal",
+   "label": "Normal: send with the main key (ML-DSA) only",
+   "ok": true
+  },
+  {
+   "phase": "normal",
+   "label": "Normal: hardened address dave sends with the main key only",
+   "ok": false,
+   "why": "a hardened address requires both ML-DSA and hash signatures"
+  },
+  {
+   "phase": "normal",
+   "label": "Normal: hardened address dave signs with both keys",
+   "ok": true
+  },
+  {
+   "phase": "alert",
+   "label": "Alert: send with the main key only",
+   "ok": false,
+   "why": "the alert phase requires both ML-DSA and hash signatures"
+  },
+  {
+   "phase": "alert",
+   "label": "Alert: sign with both keys",
+   "ok": true
+  },
+  {
+   "phase": "rescue",
+   "label": "Rescue: send with the main key only (an attacker assumed to have broken lattices)",
+   "ok": false,
+   "why": "the rescue phase requires a hash signature"
+  },
+  {
+   "phase": "rescue",
+   "label": "Rescue: carol, who never moved, recovers coins with the hash key",
+   "ok": true
+  }
+ ],
+ "claims": {
+  "toy-ecc": {
+   "to": "cnry1be099d5504a44dab47e86345be35f2d351594d92",
+   "height": 3,
+   "reward": 100000000400
+  },
+  "toy-sis-a": {
+   "to": "cnry1be099d5504a44dab47e86345be35f2d351594d92",
+   "height": 5,
+   "reward": 90000000360
+  },
+  "toy-sis-b": {
+   "to": "cnry1be099d5504a44dab47e86345be35f2d351594d92",
+   "height": 8,
+   "reward": 162000001048
+  },
+  "toy-sis-c": {
+   "to": "cnry1be099d5504a44dab47e86345be35f2d351594d92",
+   "height": 10,
+   "reward": 129600000838
+  }
+ },
+ "final_phase": "rescue"
+}

@@ -1,0 +1,72 @@
+"""Wallet: derives two keys from one seed.
+
+- Main key: ML-DSA-44 (lattice-based, FIPS 204). Signs in the normal phase.
+- Rescue key: SLH-DSA-SHA2-128s (hash-based, FIPS 205). Co-signs in the alert phase
+  and signs alone in rescue.
+
+A hardened address (version 2) commits to the policy "always require both signatures"
+outside the rescue phase, so a secret lattice breaker cannot move its coins with ML-DSA alone.
+
+The address is a commitment to both keys, so the rescue key is present from the moment
+the address is created and the user has nothing extra to do.
+"""
+import hashlib
+import json
+import os
+
+from dilithium_py.ml_dsa import ML_DSA_44
+
+from . import slh
+
+ADDR_PREFIX = "cnry1"
+SCHEME_ML = "ml-dsa-44"
+SCHEME_HASH = slh.NAME
+V_PLAIN, V_HARDENED = 1, 2
+VERSIONS = (V_PLAIN, V_HARDENED)
+
+
+def address_of(ml_pk: bytes, slh_pk: bytes, version: int = 1) -> str:
+    h = hashlib.sha256(b"canary/addr|" + bytes([version]) + hashlib.sha256(ml_pk).digest() + slh_pk).hexdigest()
+    return ADDR_PREFIX + h[:40]
+
+
+class Wallet:
+    def __init__(self, seed: bytes, name: str = "", hardened: bool = False):
+        self.seed, self.name, self.hardened = seed, name, hardened
+        self.version = V_HARDENED if hardened else V_PLAIN
+        self.ml_pk, self.ml_sk = ML_DSA_44.key_derive(hashlib.sha256(b"ml|" + seed).digest())
+        self.slh_sk, self.slh_pk = slh.derive(seed)
+        self.address = address_of(self.ml_pk, self.slh_pk, self.version)
+
+    @classmethod
+    def create(cls, name: str = "", hardened: bool = False):
+        return cls(os.urandom(32), name, hardened)
+
+    def keys(self) -> dict:
+        k = {"ml": self.ml_pk.hex(), "slh": self.slh_pk.hex()}
+        if self.hardened:
+            k["v"] = V_HARDENED
+        return k
+
+    def sign_ml(self, msg: bytes) -> str:
+        return ML_DSA_44.sign(self.ml_sk, msg).hex()
+
+    def sign_hash(self, msg: bytes) -> str:
+        return slh.sign(self.slh_sk, msg).hex()
+
+    def to_json(self) -> dict:
+        # Devnet only: stores the seed in plaintext. A production wallet must encrypt it.
+        return {"name": self.name, "seed": self.seed.hex(), "hardened": self.hardened, "address": self.address}
+
+    @classmethod
+    def from_json(cls, d: dict):
+        return cls(bytes.fromhex(d["seed"]), d.get("name", ""), bool(d.get("hardened", False)))
+
+    def save(self, path: str):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(self.to_json(), f, indent=1)
+
+    @classmethod
+    def load(cls, path: str):
+        with open(path, encoding="utf-8") as f:
+            return cls.from_json(json.load(f))

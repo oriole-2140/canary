@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canary</title>
+<meta name="claude:search" content="Canary is a blockchain prototype that measures progress in quantum and lattice attacks with public bounty vaults and changes its signature rules from that record. The site shows the live alarm-ladder status, a normal, alert and rescue transition drill, uses, a draft token allocation, the author's signing-key fingerprint and how to run the devnet. A project homepage with a canary-yellow band and ladder graphic.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+ <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="14" cy="19" rx="10" ry="8" fill="#17160f"/><circle cx="22" cy="11" r="6" fill="#17160f"/><path d="M27 10l5 2-5 2z" fill="#17160f"/><circle cx="23.5" cy="10" r="1.3" fill="#ffd21f"/></svg>Canary</a>
+ <nav><a href="index.html" aria-current="page">Home</a><a href="whitepaper.html">Whitepaper</a><a href="#drill">Drill</a><a href="#bft">Consensus</a><a href="#token">Token</a><a href="#dev">Developers</a></nav>
+</header>
+
+<section class="hero band">
+ <div class="wrap">
+  <div>
+   <h1>The coin that sings before it breaks</h1>
+   <p class="lead">Canary measures how far quantum computers and new attacks have come, using public bounty vaults inside the ledger. When a vault falls, the signature rules change, and a rescue key already committed in every address lets owners recover their coins at any time.</p>
+   <div class="btns"><a class="btn dark" href="whitepaper.html">Read the whitepaper</a><a class="btn" href="#drill">See the drill</a></div>
+  </div>
+  <div>
+   <div class="ladders" id="ladders"></div>
+   <p class="note" id="ladnote">Devnet ladder status.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band"><div class="wrap">
+ <h2>Devnet status</h2>
+ <div class="kpis" id="kpis"></div>
+ <p class="note">CNRY on the devnet (<span class="mono" id="cid"></span>) is a test unit with no value. There is no mainnet yet.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Post-quantum signatures are the easy part; the hard part is when and how to switch</h2>
+ <div class="grid3">
+  <div class="card"><div class="who">When to switch</div><h3>Measurement, not opinion</h3><p>The signal is a broken public vault whose answer nobody knew. Elliptic-curve rungs measure quantum capability; lattice rungs measure attacks on lattice assumptions.</p></div>
+  <div class="card"><div class="who">Dormant coins</div><h3>Recover, never freeze</h3><p>Every address commits to both a main key and a hash-based rescue key (SLH-DSA, FIPS 205). An address asleep for years still moves its coins by signing with the rescue key.</p></div>
+  <div class="card"><div class="who">One assumption for everything</div><h3>Split the bet across lattices and hashes</h3><p>Normal phase accepts ML-DSA; alert requires ML-DSA and a hash signature; rescue accepts the hash signature alone. If one assumption breaks, the other remains.</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="drill"><div class="wrap">
+ <h2>Transition drill: we ran it from normal to rescue</h2>
+ <p>This is a record of a devnet run with a practice ladder small enough to solve by hand. Each time a rung falls, the ledger changes which signatures it accepts.</p>
+ <div class="timeline" id="timeline"></div>
+ <div class="tries" id="tries"></div>
+</div></section>
+
+<section class="band" id="bft"><div class="wrap">
+ <h2>Consensus drill: four validators, one fault at a time</h2>
+ <p>Blocks are final when validators holding more than two thirds of the voting power sign them in the same round. We ran four validators on the devnet and broke one thing at a time.</p>
+ <div class="scroll"><table>
+  <thead><tr><th>Scenario</th><th>Blocks committed</th><th>Rounds needed per block</th><th>Replicas agree</th><th>Outcome</th></tr></thead>
+  <tbody id="bftrows"></tbody>
+ </table></div>
+ <div id="netrun"></div>
+ <p class="note">A double-signer is caught by its own conflicting votes, jailed, and its 100 CNRY bond goes to the ladder vault. With two of four offline the chain stops rather than risk two histories.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Built for value that must last, and for threat signals</h2>
+ <div class="grid3" id="uses"></div>
+</div></section>
+
+<section class="band" id="token"><div class="wrap">
+ <h2>At most 100 million CNRY, none sold, 95% mined and earned over two decades</h2>
+ <div class="bars" id="bars"></div>
+ <p class="note" style="margin-top:12px">Fair launch, prepared before legal review: no premine and no sale. Anyone can mine new coins from the first block with an ordinary computer; validators keep finality. The author mines like anyone else and publishes those addresses. Details in <a href="whitepaper.html#s10">Section 10 of the whitepaper</a>.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>Roadmap</h2>
+ <div class="scroll"><table>
+  <thead><tr><th>Stage</th><th>Scope</th><th>Status</th></tr></thead>
+  <tbody>
+   <tr><td>Prototype</td><td>Two-key addresses (ML-DSA-44 + SLH-DSA rescue key), alarm ladder (plain and module lattice rungs) calibrated against ML-DSA-44, phase rules, hardened addresses, two-rung rescue, BFT consensus with slashing over authenticated, encrypted links (ML-KEM-768) between validator processes that find each other from one seed, with tried and new address tables, outgoing links spread over network groups and fair eviction of incoming links against eclipse attacks, checkpoints against long-range attacks, attested by k of n trusted operators with both keys, bonding and unbonding stake, fair-launch mining with halving, difficulty retargeting and rationed scrypt checks, nodes started from a published genesis file with 60-second blocks timed by the validators' votes, first validators' power fading as stake replaces it, commit-then-reveal claims, devnet tools</td><td>Done, 71 tests passing incl. NIST vectors</td></tr>
+   <tr><td>Public alarm ladder</td><td>Public bounties on an existing chain and a threat-indicator page</td><td>In preparation</td></tr>
+   <tr><td>Rescue-key standard</td><td>Wallet feature and draft standard</td><td>In preparation</td></tr>
+   <tr><td>Testnet</td><td>Ready to launch: a testnet genesis with the main rules on a shorter clock, transaction and status commands for participants, an append-only block log with each certificate stored once and validator keys registered once (about 20 KB a block), a service file and an operator guide, rehearsed end to end with three validators and a follower. Still to come: independent checkpoint operators, an external check of the calibration, native signature code, external audit</td><td>Trial run on one server, not yet announced</td></tr>
+   <tr><td>Mainnet</td><td>Only after audit and legal review</td><td>Planned</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+ <h2>The author exists only as a key</h2>
+ <p>Canary's designer is known only as ORIOLE-2140, and only through the signing key below. The whitepaper is signed with this key; anything not signed with it is not ORIOLE-2140's. Trust the signature, not the words.</p>
+ <p class="mono" style="font-size:15px;font-weight:700">cnry1 bd3c a027 7a56 1f41 0d96 7f88 5c83 9f42 bb3e c26e</p>
+ <p class="note">Verify: <code>python scripts/author.py verify</code> (signature file <code>signature.json</code>)</p>
+</div></section>
+
+<section class="band" id="dev"><div class="wrap">
+ <h2>Developers: run the devnet locally</h2>
+ <pre>python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m canary init
+.venv\Scripts\python -m canary wallet bob
+.venv\Scripts\python -m canary send faucet bob 12.5
+.venv\Scripts\python -m canary produce
+.venv\Scripts\python -m canary ladder
+.venv\Scripts\python scripts\drill.py
+.venv\Scripts\python -m pytest</pre>
+</div></section>
+
+<footer class="band"><div class="wrap"><span>Canary · ORIOLE-2140</span><span>Devnet prototype · Not investment advice or a token sale</span></div></footer>
+
+<!--DATA--><script>window.CANARY_DATA={"devnet": {"chain_id": "canary-devnet-1", "height": 5, "tip": "1b4af485cb5dba21c0ed94d838fa8af92b34dd620b32edd6469becbd90c01c20", "phase": "normal", "ecc_alarm": false, "pot": 500000000012000, "minted": 600006000000000, "max_supply": 10000000000000000, "coin": 100000000, "validators": 1, "bonded": 0, "accounts": 5, "ladder": [{"id": "ecc-160", "kind": "ecc", "label": "Elliptic curve 160-bit (secp160r1)", "share_bp": 800, "effect": null, "curve": "secp160r1", "bits": 160, "Qx": "0xca71dd58626d123c35422caf5f0a3c5e282c3c07", "Qy": "0x4452a71c1fedaeeb4ab165d488bdce0bb06c631a", "claimed": null}, {"id": "ecc-192", "kind": "ecc", "label": "Elliptic curve 192-bit (P-192)", "share_bp": 1200, "effect": "ecc_alarm", "curve": "secp192r1", "bits": 192, "Qx": "0x2168d43fa050d56f0ef7f85d5e54cd3c11ed8912086e1164", "Qy": "0x6dfa6a372247bd553805a15f5f5fe0d6b90dfc86ad338dd6", "claimed": null}, {"id": "ecc-224", "kind": "ecc", "label": "Elliptic curve 224-bit (P-224)", "share_bp": 1500, "effect": "ecc_alarm", "curve": "secp224r1", "bits": 224, "Qx": "0x16f0a8947f931918f36153cc6e80c79dd821e4047fc8488529953702", "Qy": "0xb4c2bdb0dec818564fba9287a8bdf8a13a48d18882b7714053b9cee4", "claimed": null}, {"id": "ecc-256", "kind": "ecc", "label": "Elliptic curve 256-bit (secp256k1, the Bitcoin curve)", "share_bp": 2500, "effect": "ecc_alarm", "curve": "secp256k1", "bits": 256, "Qx": "0x4bfa7c756713039dadc647d4e48054f71aa31a4fc44ed33b4e4842cfda28e3cc", "Qy": "0x2f293fbb38eed625e6b7bbdedb353c72ecfba3ae79d0d4c1c7d35206e7f1f9aa", "claimed": null}, {"id": "sis-58", "kind": "sis", "label": "Lattice calibration rung, about 2^58 (n=94)", "share_bp": 300, "effect": null, "n": 94, "m": 376, "q": 3329, "beta": 7, "est": {"b": 198, "classical": 57.9, "quantum": 52.6, "margin": 63.9}, "claimed": null}, {"id": "sis-74", "kind": "sis", "label": "Lattice calibration rung, about 2^74 (n=115)", "share_bp": 600, "effect": null, "n": 115, "m": 460, "q": 3329, "beta": 7, "est": {"b": 253, "classical": 73.9, "quantum": 67.0, "margin": 47.9}, "claimed": null}, {"id": "sis-89", "kind": "sis", "label": "Lattice rung, about 2^89 (n=135), alert", "share_bp": 1000, "effect": "alert", "n": 135, "m": 540, "q": 3329, "beta": 7, "est": {"b": 306, "classical": 89.4, "quantum": 81.1, "margin": 32.4}, "claimed": null}, {"id": "sis-98", "kind": "sis", "label": "Lattice rung, about 2^98 (n=146), alert", "share_bp": 1200, "effect": "alert", "n": 146, "m": 584, "q": 3329, "beta": 7, "est": {"b": 335, "classical": 97.8, "quantum": 88.8, "margin": 24.0}, "claimed": null}, {"id": "sis-105", "kind": "sis", "label": "Lattice rung, about 2^105 (n=156), rescue", "share_bp": 2000, "effect": "rescue", "n": 156, "m": 624, "q": 3329, "beta": 7, "est": {"b": 361, "classical": 105.4, "quantum": 95.7, "margin": 16.4}, "claimed": null}, {"id": "sis-105b", "kind": "sis", "label": "Lattice rung, about 2^105 (n=156, second seed), rescue", "share_bp": 2000, "effect": "rescue", "n": 156, "m": 624, "q": 3329, "beta": 7, "est": {"b": 361, "classical": 105.4, "quantum": 95.7, "margin": 16.4}, "claimed": null}, {"id": "msis-74", "kind": "msis", "label": "Module lattice calibration rung over the ML-DSA ring, about 2^74", "share_bp": 600, "effect": null, "N": 256, "q": 8380417, "k": 1, "l": 4, "beta": 835, "n": 256, "m": 1024, "est": {"b": 252, "classical": 73.7, "quantum": 66.9, "margin": 48.1}, "claimed": null}, {"id": "msis-98", "kind": "msis", "label": "Module lattice rung over the ML-DSA ring, about 2^98, alert", "share_bp": 1200, "effect": "alert", "N": 256, "q": 8380417, "k": 1, "l": 4, "beta": 330, "n": 256, "m": 1024, "est": {"b": 335, "classical": 97.8, "quantum": 88.8, "margin": 24.0}, "claimed": null}, {"id": "msis-106", "kind": "msis", "label": "Module lattice rung over the ML-DSA ring, about 2^106, rescue", "share_bp": 2000, "effect": "rescue", "N": 256, "q": 8380417, "k": 1, "l": 4, "beta": 258, "n": 256, "m": 1024, "est": {"b": 362, "classical": 105.7, "quantum": 95.9, "margin": 16.1}, "claimed": null}, {"id": "msis-106b", "kind": "msis", "label": "Module lattice rung over the ML-DSA ring, about 2^106 (second seed), rescue", "share_bp": 2000, "effect": "rescue", "N": 256, "q": 8380417, "k": 1, "l": 4, "beta": 258, "n": 256, "m": 1024, "est": {"b": 362, "classical": 105.7, "quantum": 95.9, "margin": 16.1}, "claimed": null}], "blocks": [{"height": 5, "hash": "1b4af485cb5dba21c0ed94d838fa8af92b34dd620b32edd6469becbd90c01c20", "time": 1797000360, "txs": 1, "types": ["transfer"]}, {"height": 4, "hash": "109585b4652f6252a8e6c3bd5490cbe87341ec2fd9424dd3b159b541fc17570d", "time": 1797000300, "txs": 1, "types": ["transfer"]}, {"height": 3, "hash": "f24e990b37a37c95d7685ae478b2ee5a3a472ec7807d757835852add30348914", "time": 1797000240, "txs": 1, "types": ["transfer"]}, {"height": 2, "hash": "909cee694e96eb215a15572820677265ccd439b54e1178f3993194e9ba86a986", "time": 1797000180, "txs": 1, "types": ["transfer"]}, {"height": 1, "hash": "a06545db45473fc8f2fb46da884897ad02f57df0617869d174aa772e941d1755", "time": 1797000120, "txs": 1, "types": ["transfer"]}, {"height": 0, "hash": "1a392ab38e70f38368d3e7bd5c707977438730d5b22f0284ff231d658d69cb18", "time": 1797000060, "txs": 1, "types": ["transfer"]}]}, "drill": {"chain_id": "canary-drill-1", "timeline": [{"height": 0, "phase": "normal", "ecc_alarm": false, "note": "first block after genesis", "alice": 1000.0, "bob": 0.0, "carol": 500.0, "pot": 10000.0}, {"height": 1, "phase": "normal", "ecc_alarm": false, "note": "normal-phase transfer", "alice": 899.9999, "bob": 120.0, "carol": 500.0, "pot": 10000.00004}, {"height": 2, "phase": "normal", "ecc_alarm": false, "note": "toy-ecc broken: commit", "alice": 899.9999, "bob": 120.0, "carol": 500.0, "pot": 10000.00004}, {"height": 3, "phase": "normal", "ecc_alarm": true, "note": "toy-ecc broken: reveal, reward paid", "alice": 899.9999, "bob": 120.0, "carol": 500.0, "pot": 9000.000036}, {"height": 4, "phase": "normal", "ecc_alarm": true, "note": "toy-sis-a broken: commit", "alice": 899.9999, "bob": 120.0, "carol": 500.0, "pot": 9000.000036}, {"height": 5, "phase": "alert", "ecc_alarm": true, "note": "toy-sis-a broken: reveal, reward paid", "alice": 899.9999, "bob": 120.0, "carol": 500.0, "pot": 8100.0000324}, {"height": 6, "phase": "alert", "ecc_alarm": true, "note": "alert-phase transfer", "alice": 849.9998, "bob": 170.0, "carol": 500.0, "pot": 8100.0000524}, {"height": 7, "phase": "alert", "ecc_alarm": true, "note": "toy-sis-b broken: commit", "alice": 849.9998, "bob": 170.0, "carol": 500.0, "pot": 8100.0000524}, {"height": 8, "phase": "alert", "ecc_alarm": true, "note": "toy-sis-b broken: reveal, reward paid", "alice": 849.9998, "bob": 170.0, "carol": 500.0, "pot": 6480.00004192}, {"height": 9, "phase": "alert", "ecc_alarm": true, "note": "toy-sis-c broken: commit", "alice": 849.9998, "bob": 170.0, "carol": 500.0, "pot": 6480.00004192}, {"height": 10, "phase": "rescue", "ecc_alarm": true, "note": "toy-sis-c broken: reveal, reward paid", "alice": 849.9998, "bob": 170.0, "carol": 500.0, "pot": 5184.00003354}, {"height": 11, "phase": "rescue", "ecc_alarm": true, "note": "rescue-phase transfer", "alice": 849.9998, "bob": 669.0, "carol": 0.9999, "pot": 5184.00005354}], "attempts": [{"phase": "normal", "label": "Normal: send with the main key (ML-DSA) only", "ok": true}, {"phase": "normal", "label": "Normal: hardened address dave sends with the main key only", "ok": false, "why": "a hardened address requires both ML-DSA and hash signatures"}, {"phase": "normal", "label": "Normal: hardened address dave signs with both keys", "ok": true}, {"phase": "alert", "label": "Alert: send with the main key only", "ok": false, "why": "the alert phase requires both ML-DSA and hash signatures"}, {"phase": "alert", "label": "Alert: sign with both keys", "ok": true}, {"phase": "rescue", "label": "Rescue: send with the main key only (an attacker assumed to have broken lattices)", "ok": false, "why": "the rescue phase requires a hash signature"}, {"phase": "rescue", "label": "Rescue: carol, who never moved, recovers coins with the hash key", "ok": true}], "claims": {"toy-ecc": {"to": "cnry1be099d5504a44dab47e86345be35f2d351594d92", "height": 3, "reward": 100000000400}, "toy-sis-a": {"to": "cnry1be099d5504a44dab47e86345be35f2d351594d92", "height": 5, "reward": 90000000360}, "toy-sis-b": {"to": "cnry1be099d5504a44dab47e86345be35f2d351594d92", "height": 8, "reward": 162000001048}, "toy-sis-c": {"to": "cnry1be099d5504a44dab47e86345be35f2d351594d92", "height": 10, "reward": 129600000838}}, "final_phase": "rescue"}, "bft": [{"title": "All four honest", "faults": {}, "heights": 5, "committed": 5, "rounds": [0, 0, 0, 0, 0], "replicas_agree": true, "jailed": [], "vault": 0.0, "power": 4, "seconds_per_height": 0.47}, {"title": "One validator offline", "faults": {"v3": "offline"}, "heights": 8, "committed": 8, "rounds": [2, 0, 0, 0, 1, 1, 0, 1], "replicas_agree": true, "jailed": [], "vault": 0.0, "power": 4, "seconds_per_height": 0.51}, {"title": "Proposer sends an invalid block", "faults": {"v3": "invalid"}, "heights": 5, "committed": 5, "rounds": [2, 0, 0, 0, 1], "replicas_agree": true, "jailed": [], "vault": 0.0, "power": 4, "seconds_per_height": 0.67}, {"title": "Double-signing validator", "faults": {"v4": "equivocate"}, "heights": 8, "committed": 8, "rounds": [0, 0, 0, 0, 0, 0, 0, 0], "replicas_agree": true, "jailed": ["v4"], "vault": 100.0, "power": 3, "seconds_per_height": 0.49}, {"title": "Precommits of round 0 lost", "faults": {}, "heights": 1, "committed": 1, "rounds": [1], "replicas_agree": true, "jailed": [], "vault": 0.0, "power": 4, "seconds_per_height": 0.66}, {"title": "Two of four offline", "faults": {"v1": "offline", "v2": "offline"}, "heights": 1, "committed": 0, "rounds": [null], "replicas_agree": true, "jailed": [], "vault": 0.0, "power": 4, "seconds_per_height": 0.61}], "net": {"validators": 4, "steps": [{"t": 9.1, "step": "4 validator processes started; 3 blocks committed", "heights": [3, 3, 4, 4], "tips_agree": true}, {"t": 11.4, "step": "every link authenticated by address and encrypted", "heights": [4, 4, 4, 4], "tips_agree": true}, {"t": 11.9, "step": "a peer from another chain was refused at the handshake", "heights": [7, 7, 7, 7], "tips_agree": true}, {"t": 15.1, "step": "transfer sent to v1 reached every node's ledger", "heights": [11, 11, 11, 11], "tips_agree": true}, {"t": 30.0, "step": "v3 killed; v0-v2 (3 of 4 > 2/3) committed 3 more blocks", "heights": [15, 15, 16], "tips_agree": true}, {"t": 33.8, "step": "v3 restarted from disk and caught up from its peers", "heights": [18, 18, 18, 18], "tips_agree": true}, {"t": 35.8, "step": "all four committing together again", "heights": [20, 21, 21, 21], "tips_agree": true}, {"t": 40.3, "step": "new node v4, 40 s after genesis: stale, will not sync without a checkpoint", "heights": [25, 25, 25, 25, -1], "tips_agree": true}, {"t": 49.0, "step": "operators a and b each signed block 26 with both keys and published it", "heights": [35, 35, 35, 35, -1], "tips_agree": true}, {"t": 56.5, "step": "v4 needed 2 of 3 trusted operators, found them, checked the hash chain and synced", "heights": [43, 43, 43, 43, 43], "tips_agree": true}, {"t": 57.0, "step": "v4 was given only v0's address and found v1, v2 and v3 by peer exchange", "heights": [44, 44, 44, 44, 44], "tips_agree": true}, {"t": 59.7, "step": "v4 bonded 100 CNRY and is now a validator (power 5)", "heights": [47, 47, 47, 47, 47], "tips_agree": true}, {"t": 61.8, "step": "five validators committing", "heights": [49, 49, 49, 49, 49], "tips_agree": true}, {"t": 64.2, "step": "v0 unbonded and left the set; its stake is locked while still slashable", "heights": [51, 51, 51, 52, 52], "tips_agree": true}, {"t": 66.1, "step": "unbonding period over: v0's 100 CNRY paid back", "heights": [54, 54, 54, 54, 54], "tips_agree": true}], "height": 54, "rounds": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "seconds_per_block": 1.2, "all_agree": true}};</script><!--/DATA-->
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D=window.CANARY_DATA||{};
+const net=D.devnet, drill=D.drill;
+const fx={ecc_alarm:'external alarm if broken',alert:'alert phase if broken',rescue:'rescue once any two rescue rungs fall'};
+const phaseEn={normal:'Normal',alert:'Alert',rescue:'Rescue'};
+const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+if(net){
+ const groups=[['ecc','Elliptic-curve ladder','quantum capability'],['sis','Lattice ladder','attacks on lattice assumptions'],['msis','Module lattice ladder','attacks on the structure ML-DSA uses']];
+ document.getElementById('ladders').innerHTML=groups.map(([k,t,s])=>`<div class="ladder"><h3>${t}</h3><div class="sub">${s}</div>`+
+  net.ladder.filter(r=>r.kind===k).slice().reverse().map(r=>`<div class="rung"><span>${esc(r.kind==='ecc'?r.bits+'-bit · '+r.curve:r.id+(r.kind==='msis'?' · β='+r.beta:' · n='+r.n)+(r.est?' · est. 2^'+Math.round(r.est.classical)+' ops':''))}<span class="fx">vault share ${r.share_bp/100}%${r.effect?' · '+fx[r.effect]:''}</span></span><span class="chip${r.claimed?' gone':''}">${r.claimed?'broken':'holding'}</span></div>`).join('')+'</div>').join('');
+ document.getElementById('ladnote').textContent=`Read from devnet height ${net.height}. All ${net.ladder.length} rungs are holding.`;
+ const k=[[phaseEn[net.phase],'current phase'],[fmt(net.height+1),'blocks produced'],[fmt(net.pot/net.coin),'ladder vault, CNRY'],[fmt(net.minted/net.coin),'CNRY issued (test)'],[String(net.accounts),'funded addresses']];
+ document.getElementById('kpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><strong>${esc(a)}</strong><span>${esc(b)}</span></div>`).join('');
+ document.getElementById('cid').textContent=net.chain_id;
+}
+if(drill){
+ document.getElementById('timeline').innerHTML=drill.timeline.map(t=>`<div class="tick ${t.phase}"><b>Block ${t.height} · ${phaseEn[t.phase]}</b>${esc(t.note)}</div>`).join('');
+ document.getElementById('tries').innerHTML=drill.attempts.map(a=>`<div class="try"><b class="${a.ok?'y':'n'}">${a.ok?'Accepted':'Rejected'}</b><span><span class="phase">${phaseEn[a.phase]}</span>${esc(a.label)}${a.ok?'':`<small>Ledger says: ${esc(a.why)}</small>`}</span></div>`).join('');
+}
+if(D.bft){
+ const out=b=>b.jailed.length?`${b.jailed.join(', ')} jailed; bond to vault; power ${b.power}`:(b.committed<b.heights?'halted, no fork':'live');
+ document.getElementById('bftrows').innerHTML=D.bft.map(b=>`<tr><td>${esc(b.title)}</td><td>${b.committed} / ${b.heights}</td><td class="mono">${b.rounds.map(r=>r===null?'—':r).join(' · ')}</td><td>${b.replicas_agree?'yes':'no'}</td><td>${esc(out(b))}</td></tr>`).join('');
+}
+if(D.net){
+ document.getElementById('netrun').innerHTML=`<h3>Then over a real network</h3><p>Validator processes on one machine, talking over TCP links that are authenticated by address and encrypted with a post-quantum handshake; a fifth joins by bonding stake and one leaves. About ${D.net.seconds_per_block} s per block.</p><ul class="netsteps">`+D.net.steps.map(x=>`<li><span class="mono">${x.t}s</span> ${esc(x.step)} <span class="mono">heights ${x.heights.join(' · ')}</span></li>`).join('')+'</ul>';
+}
+const uses=[
+ ['Insurers · custodians','Parametric quantum-risk cover','A product that pays out automatically when a given rung falls. The on-chain record of the break is the payout trigger, with no loss adjustment.'],
+ ['Individuals · families · foundations','Decades-long storage and inheritance','Because the rescue key is committed in the address, long-locked assets can be withdrawn by their owner in any phase.'],
+ ['Other chains · exchanges','Threat indicator','Use the break record of the elliptic-curve rungs as grounds for their own migration timing.'],
+ ['Companies · public bodies · legal','Long-lived proof of originals','Record hashes of contracts, patents and digital originals with post-quantum signatures.'],
+ ['Cryptography researchers','Public bounties','Make it more profitable to report a new attack than to keep it secret.'],
+ ['Miners and validators','Open mining, fees and block rewards','Mine new coins with an ordinary computer, or stake CNRY and produce blocks for rewards.']
+];
+document.getElementById('uses').innerHTML=uses.map(u=>`<div class="card"><div class="who">${u[0]}</div><h3>${u[1]}</h3><p>${u[2]}</p></div>`).join('');
+const tok=[['Open mining',76],['Block rewards (validators)',19],['Alarm-ladder vault',5]];
+document.getElementById('bars').innerHTML=tok.map(([n,v])=>`<div class="brow"><span>${n}</span><div class="t"><i style="width:${v}%"></i></div><span class="v">${v}%</span></div>`).join('');
+}
+</script>
+</body>
+</html>

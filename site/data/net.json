@@ -1,0 +1,237 @@
+{
+ "validators": 4,
+ "steps": [
+  {
+   "t": 9.1,
+   "step": "4 validator processes started; 3 blocks committed",
+   "heights": [
+    3,
+    3,
+    4,
+    4
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 11.4,
+   "step": "every link authenticated by address and encrypted",
+   "heights": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 11.9,
+   "step": "a peer from another chain was refused at the handshake",
+   "heights": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 15.1,
+   "step": "transfer sent to v1 reached every node's ledger",
+   "heights": [
+    11,
+    11,
+    11,
+    11
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 30.0,
+   "step": "v3 killed; v0-v2 (3 of 4 > 2/3) committed 3 more blocks",
+   "heights": [
+    15,
+    15,
+    16
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 33.8,
+   "step": "v3 restarted from disk and caught up from its peers",
+   "heights": [
+    18,
+    18,
+    18,
+    18
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 35.8,
+   "step": "all four committing together again",
+   "heights": [
+    20,
+    21,
+    21,
+    21
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 40.3,
+   "step": "new node v4, 40 s after genesis: stale, will not sync without a checkpoint",
+   "heights": [
+    25,
+    25,
+    25,
+    25,
+    -1
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 49.0,
+   "step": "operators a and b each signed block 26 with both keys and published it",
+   "heights": [
+    35,
+    35,
+    35,
+    35,
+    -1
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 56.5,
+   "step": "v4 needed 2 of 3 trusted operators, found them, checked the hash chain and synced",
+   "heights": [
+    43,
+    43,
+    43,
+    43,
+    43
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 57.0,
+   "step": "v4 was given only v0's address and found v1, v2 and v3 by peer exchange",
+   "heights": [
+    44,
+    44,
+    44,
+    44,
+    44
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 59.7,
+   "step": "v4 bonded 100 CNRY and is now a validator (power 5)",
+   "heights": [
+    47,
+    47,
+    47,
+    47,
+    47
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 61.8,
+   "step": "five validators committing",
+   "heights": [
+    49,
+    49,
+    49,
+    49,
+    49
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 64.2,
+   "step": "v0 unbonded and left the set; its stake is locked while still slashable",
+   "heights": [
+    51,
+    51,
+    51,
+    52,
+    52
+   ],
+   "tips_agree": true
+  },
+  {
+   "t": 66.1,
+   "step": "unbonding period over: v0's 100 CNRY paid back",
+   "heights": [
+    54,
+    54,
+    54,
+    54,
+    54
+   ],
+   "tips_agree": true
+  }
+ ],
+ "height": 54,
+ "rounds": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0
+ ],
+ "seconds_per_block": 1.2,
+ "all_agree": true
+}

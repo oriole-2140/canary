@@ -1,0 +1,4 @@
+dilithium-py==1.1.0
+kyber-py==1.2.0
+slh-dsa==0.2.5
+pytest

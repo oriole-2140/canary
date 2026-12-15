@@ -1,0 +1,36 @@
+# systemd unit for one Canary node (validator or follower).
+#
+# Install (as root), assuming the code is in /opt/canary with its virtualenv in /opt/canary/.venv:
+#   useradd --system --home /var/lib/canary --create-home canary
+#   install -o canary -m 600 genesis.json wallet.json /var/lib/canary/
+#   cp deploy/canary-node.service /etc/systemd/system/
+#   cp deploy/canary-node.env /etc/default/canary-node     # then edit SEEDS
+#   systemctl daemon-reload && systemctl enable --now canary-node
+#   journalctl -u canary-node -f
+#
+# The wallet file holds the node's private keys: keep it readable by the canary user only.
+
+[Unit]
+Description=Canary node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=canary
+Group=canary
+WorkingDirectory=/opt/canary
+EnvironmentFile=/etc/default/canary-node
+Environment=PYTHONUTF8=1
+ExecStart=/opt/canary/.venv/bin/python -m canary --dir /var/lib/canary node \
+    --genesis /var/lib/canary/genesis.json --wallet /var/lib/canary/wallet.json \
+    --host 0.0.0.0 --port ${PORT} --seeds ${SEEDS}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/canary
+
+[Install]
+WantedBy=multi-user.target
