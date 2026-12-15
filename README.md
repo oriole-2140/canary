@@ -4,6 +4,20 @@ A **devnet prototype** of a ledger that measures progress in quantum and lattice
 
 Author: ORIOLE-2140 — identified only by the signing key `cnry1 bd3c a027 7a56 1f41 0d96 7f88 5c83 9f42 bb3e c26e`.
 
+## Status
+
+- **Code and whitepaper:** public, signed by the author key above. All 71 tests pass in CI.
+- **Public testnet** (`canary-testnet-1`): in a trial run on one server, not announced yet. Its coins have no value.
+- **Main network:** not launched. When it is, it is a fair launch: no premine, no sale, no airdrop. The author mines
+  from one published address like anyone else, and only after the launch time has been announced.
+- Research code, not audited. Do not use it to protect real value (see [SECURITY.md](SECURITY.md)).
+
+## Try it
+
+- Run a node, mine and send coins: [docs/TESTNET.md](docs/TESTNET.md).
+- Keep your wallet safe: [docs/WALLET.md](docs/WALLET.md).
+- Questions and bug reports: open an issue. Security problems: use a private security advisory.
+
 ## Layout
 
 | Path | Contents |
@@ -15,6 +29,7 @@ Author: ORIOLE-2140 — identified only by the signing key `cnry1 bd3c a027 7a56
 | `scripts/calibrate.py` | Re-derives the lattice rung sizes from the attack-cost estimator |
 | `scripts/testnet_rehearsal.py` | Testnet dress rehearsal through the command line: three validators and a follower from one genesis file, mining, a transfer, a newcomer bonding, a follower restart |
 | `docs/TESTNET.md` | Public testnet guide: launch, join, mine, send, bond, status, checkpoints |
+| `docs/WALLET.md` | Wallet files, backups, mining and the rescue key in plain words |
 | `deploy/` | systemd unit and settings for a node |
 | `scripts/author.py` | Author key: `id`, `sign`, `verify` |
 | `site/` | Homepage `index.html`, whitepaper `whitepaper.html`, `signature.json` |
