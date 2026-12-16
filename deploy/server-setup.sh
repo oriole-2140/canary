@@ -29,6 +29,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+[[ "$PORT" =~ ^[0-9]+$ && "$CPU" =~ ^[0-9]+$ ]] || { echo "--port and --cpu must be numbers" >&2; exit 2; }
+[[ -z "$MINE" || "$MINE" =~ ^cnry1?[0-9a-f]{40}$ ]] || { echo "--mine must be a Canary address" >&2; exit 2; }
+[[ -z "$SEEDS" || "$SEEDS" =~ ^[A-Za-z0-9.:,-]+$ ]] || { echo "--seeds must be HOST:PORT,HOST:PORT" >&2; exit 2; }
+[[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "--domain looks wrong" >&2; exit 2; }
 [ -n "$DOMAIN" ] || { echo "--domain is required" >&2; exit 1; }
 [ -f "$GENESIS" ] || { echo "--genesis FILE is required" >&2; exit 1; }
 [ -d "$HERE/site" ] || { echo "site/ not found next to deploy/" >&2; exit 1; }
@@ -40,11 +44,13 @@ apt-get install -y -q ufw unattended-upgrades curl
 if [ -s /root/.ssh/authorized_keys ]; then
   install -d /etc/ssh/sshd_config.d
   printf 'PasswordAuthentication no\nPermitRootLogin prohibit-password\n' > /etc/ssh/sshd_config.d/10-canary.conf
-  systemctl reload ssh 2>/dev/null || systemctl reload sshd
+  if sshd -t; then systemctl reload ssh 2>/dev/null || systemctl reload sshd
+  else rm -f /etc/ssh/sshd_config.d/10-canary.conf; echo "WARNING: sshd config test failed, SSH left unchanged" >&2; fi
   echo "SSH: passwords off (a key is installed)"
 else
   echo "WARNING: /root/.ssh/authorized_keys is empty, SSH passwords stay on" >&2
 fi
+for p in $(sshd -T 2>/dev/null | awk '$1=="port"{print $2}'); do ufw allow "$p/tcp" >/dev/null; done
 ufw allow OpenSSH >/dev/null
 ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; ufw allow "$PORT/tcp" >/dev/null
 ufw --force enable >/dev/null

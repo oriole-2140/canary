@@ -62,9 +62,25 @@ class Wallet:
     def from_json(cls, d: dict):
         return cls(bytes.fromhex(d["seed"]), d.get("name", ""), bool(d.get("hardened", False)))
 
-    def save(self, path: str):
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_json(), f, indent=1)
+    def save(self, path: str, overwrite: bool = True):
+        """Write the wallet atomically with owner-only permissions: a crash can never leave a half-written
+        seed, and with overwrite=False an existing wallet is never replaced."""
+        if not overwrite and os.path.exists(path):
+            raise FileExistsError(f"{path} already exists; it is not overwritten")
+        tmp = f"{path}.{os.getpid()}.tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump(self.to_json(), f, indent=1)
+                f.flush()
+                os.fsync(f.fileno())
+            if not overwrite and os.path.exists(path):
+                raise FileExistsError(f"{path} already exists; it is not overwritten")
+            os.replace(tmp, path)
+        except BaseException:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+            raise
 
     @classmethod
     def load(cls, path: str):

@@ -30,6 +30,10 @@ def alarm_status(info: dict, ladder: str = "main", now: int | None = None) -> di
             row["fallen_at_height"] = c["height"]
         rungs.append(row)
     fallen = [r["id"] for r in rungs if r["state"] == "fallen"]
+    left = 10_000                                  # each rung pays its share of what is still in the vault
+    for r in rungs:
+        if r["state"] == "fallen":
+            left = left * (10_000 - r["share_bp"]) // 10_000
     return {
         "chain_id": chain_id,
         "height": info["height"],
@@ -37,7 +41,7 @@ def alarm_status(info: dict, ladder: str = "main", now: int | None = None) -> di
         "ecc_alarm": bool(info.get("ecc_alarm")),
         "rungs_total": len(rungs),
         "fallen": fallen,
-        "vault_locked_bp": 10_000 - sum(r["share_bp"] for r in rungs if r["state"] == "fallen"),
+        "vault_locked_bp": left,
         "rungs": rungs,
         "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now if now is not None else time.time())),
     }

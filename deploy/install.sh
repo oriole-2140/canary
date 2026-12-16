@@ -31,6 +31,10 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+[[ "$PORT" =~ ^[0-9]+$ && "$CPU" =~ ^[0-9]+$ ]] || { echo "--port and --cpu must be numbers" >&2; exit 2; }
+[[ "$NAME" =~ ^[a-z0-9-]+$ ]] || { echo "--name may only use a-z, 0-9 and -" >&2; exit 2; }
+[[ -z "$MINE" || "$MINE" =~ ^cnry1?[0-9a-f]{40}$ ]] || { echo "--mine must be a Canary address" >&2; exit 2; }
+[[ -z "$SEEDS" || "$SEEDS" =~ ^[A-Za-z0-9.:,-]+$ ]] || { echo "--seeds must be HOST:PORT,HOST:PORT" >&2; exit 2; }
 [ -f "$GENESIS" ] || { echo "--genesis FILE is required" >&2; exit 1; }
 [ -f "$SOURCE/canary/__main__.py" ] || { echo "Canary code not found in $SOURCE (use --source)" >&2; exit 1; }
 
@@ -59,9 +63,9 @@ echo "chain $CHAIN, genesis sha256 $(sha256sum "$DATA/genesis.json" | cut -d' ' 
 if [ -n "$WALLET" ]; then
   install -o canary -g canary -m 600 "$WALLET" "$DATA/wallets/node.json"
 elif [ ! -f "$DATA/wallets/node.json" ]; then
-  (cd "$APP" && sudo -u canary env PYTHONUTF8=1 "$PY" -m canary --dir "$DATA" wallet node >/dev/null)
+  (umask 077; cd "$APP" && sudo -u canary env PYTHONUTF8=1 "$PY" -m canary --dir "$DATA" wallet node >/dev/null)
 fi
-chown -R canary:canary "$DATA"; chmod 600 "$DATA"/wallets/*.json
+chown -R canary:canary "$DATA"; chmod 700 "$DATA/wallets"; chmod 600 "$DATA"/wallets/*.json
 ADDR=$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["address"])' "$DATA/wallets/node.json")
 
 SEED_ARG=""

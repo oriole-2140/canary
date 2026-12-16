@@ -86,7 +86,7 @@ class Rung:
             c, Q = self.target(chain_id)
             try:
                 d = int(proof, 16) if isinstance(proof, str) else int(proof)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 return False
             return 0 < d < c.n and c.mul(d, c.G) == Q
         return self.target(chain_id).verify(proof)

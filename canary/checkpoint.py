@@ -129,7 +129,7 @@ def resolve(attestations: list, chain_id: str, trusted, threshold: int) -> dict:
         raise CheckpointError("threshold must be between 1 and the number of trusted operators")
     seen = {}                                      # height -> {hash -> set of signers}
     for a in attestations if isinstance(attestations, list) else []:
-        if isinstance(a, dict) and a.get("signer") in trusted and check_attestation(a, chain_id):
+        if isinstance(a, dict) and isinstance(a.get("signer"), str) and a["signer"] in trusted and check_attestation(a, chain_id):
             seen.setdefault(a["height"], {}).setdefault(a["hash"], set()).add(a["signer"])
     for h, by_hash in sorted(seen.items()):
         if len(by_hash) > 1:

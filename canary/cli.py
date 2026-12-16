@@ -20,6 +20,7 @@
 import argparse
 import json
 import os
+import re
 import secrets
 import sys
 import time
@@ -42,10 +43,15 @@ def _wallets(d):
     return out
 
 
-def _save_wallet(d, w):
+def _save_wallet(d, w, overwrite=True):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", w.name or ""):
+        sys.exit("wallet names may only use letters, digits, - and _")
     _, wd = _paths(d)
-    os.makedirs(wd, exist_ok=True)
-    w.save(os.path.join(wd, w.name + ".json"))
+    os.makedirs(wd, mode=0o700, exist_ok=True)
+    try:
+        w.save(os.path.join(wd, w.name + ".json"), overwrite=overwrite)
+    except FileExistsError:
+        sys.exit(f"wallet '{w.name}' already exists and was not touched; pick another name")
 
 
 def _load(d):
@@ -257,7 +263,7 @@ def main(argv=None):
         return
     if a.cmd == "wallet":
         w = Wallet.create(a.name, a.hardened)
-        _save_wallet(d, w)
+        _save_wallet(d, w, overwrite=False)
         print(a.name, w.address)
         return
 
