@@ -125,7 +125,20 @@ the command line only: three validators and a follower start from one genesis fi
 some to a newcomer, the newcomer bonds and joins the validator set, and the follower is restarted from disk.
 Only the clock is shortened (2-second blocks and an easy puzzle). It takes about a minute.
 
-## 6. Known limits
+## 6. Alarm status
+
+A node answers a `query` with the claimed rungs of the alarm ladder. To publish the ladder's state as a JSON file
+(for a status page or your own monitoring), run this every minute from cron or a systemd timer:
+
+```sh
+python scripts/alarm_status.py --port 26656 --chain canary-testnet-1 --out /var/www/alarm/status.json
+```
+
+The file lists every rung with its state (`holding` or `fallen`, and the block where it fell), the phase, the
+chain height and the share of the vault still locked. If the node does not answer, the script exits with an
+error and leaves the old file, so a page never shows an invented state.
+
+## 7. Known limits
 
 See the whitepaper's limitations section. In short: research-grade Python with a non-constant-time ML-DSA,
 a hash-based link cipher rather than a standard AEAD, votes signed with ML-DSA only, and per-IP limits that

@@ -6,7 +6,7 @@ Author: ORIOLE-2140 — identified only by the signing key `cnry1 bd3c a027 7a56
 
 ## Status
 
-- **Code and whitepaper:** public, signed by the author key above. All 71 tests pass in CI.
+- **Code and whitepaper:** public, signed by the author key above. More than 70 tests pass in CI.
 - **Public testnet** (`canary-testnet-1`): in a trial run on one server, not announced yet. Its coins have no value.
 - **Main network:** not launched. When it is, it is a fair launch: no premine, no sale, no airdrop. The author mines
   from one published address like anyone else, and only after the launch time has been announced.
@@ -23,7 +23,7 @@ Author: ORIOLE-2140 — identified only by the signing key `cnry1 bd3c a027 7a56
 | Path | Contents |
 |---|---|
 | `canary/` | Ledger code: `slh.py` (SLH-DSA rescue key) · `ecc.py` (curves for the ladder) · `sis.py` (lattice problems) · `msis.py` (Module-SIS over the ML-DSA ring) · `ladder.py` (alarm ladder) · `wallet.py` (two-key wallet) · `ledger.py` (transactions, blocks, phases, commit certificates, slashing) · `consensus.py` (BFT round simulation) · `net.py` (networked validator node) · `p2p.py` (authenticated, encrypted links: ML-KEM-768 handshake signed with ML-DSA) · `checkpoint.py` (trust period and checkpoints against long-range attacks) · `estimate.py` (lattice attack-cost estimator) · `cli.py` |
-| `tests/` | 71 tests, including NIST ACVP vectors for SLH-DSA, BFT fault scenarios, encrypted links, a long-range attack and ladder calibration |
+| `tests/` | More than 70 tests, including NIST ACVP vectors for SLH-DSA, BFT fault scenarios, encrypted links, a long-range attack and ladder calibration |
 | `scripts/drill.py` | Runs the transition drill and builds the site data |
 | `scripts/net_demo.py` | Runs validator processes over TCP: crash, restart, catch-up, a validator joining by bonding and one leaving |
 | `scripts/calibrate.py` | Re-derives the lattice rung sizes from the attack-cost estimator |
@@ -32,6 +32,7 @@ Author: ORIOLE-2140 — identified only by the signing key `cnry1 bd3c a027 7a56
 | `docs/WALLET.md` | Wallet files, backups, mining and the rescue key in plain words |
 | `deploy/` | systemd unit and settings for a node |
 | `scripts/author.py` | Author key: `id`, `sign`, `verify` |
+| `scripts/alarm_status.py` | Writes the alarm-ladder status of a running node (phase, fallen rungs, estimated costs) to a JSON file; the logic is in `canary/alarm.py` |
 | `site/` | Homepage `index.html`, whitepaper `whitepaper.html`, `signature.json` |
 
 ## Run

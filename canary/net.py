@@ -720,7 +720,9 @@ class Node:
                              "peers": sorted({c.peer for c in self.conns}), "book": len(self.book),
                              "banned": sorted(a for a in self.banned if self.is_banned(a)), "refused": self.refused,
                              "stale": self.stale, "fork": self.fork, "difficulty": st.difficulty,
-                             "recent": list(st.recent), "work_n": self.chain.work_n, "mine_bp": self.chain.mine_bp})
+                             "recent": list(st.recent), "work_n": self.chain.work_n, "mine_bp": self.chain.mine_bp,
+                             "claims": dict(st.claims), "ecc_alarm": self.chain.ecc_alarm(),
+                             "chain_id": self.chain_id})
             return
         if t == "get_peers":                                 # only addresses we reached ourselves
             good = [a for a, e in self.book.items() if e["ok"] and e["node"] != src.peer]
