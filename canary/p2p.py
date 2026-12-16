@@ -35,6 +35,7 @@ from .wallet import address_of
 PROTO = "canary/p2p/v1"
 TAG = 16
 HANDSHAKE_TIMEOUT = 5.0
+MAX_WRITE_BUFFER = 32 * 1024 * 1024      # bytes queued for one peer that is not reading; past this the link is dropped
 
 
 class HandshakeError(Exception):
@@ -88,6 +89,10 @@ class Link:
         self.tx, self.rx, self.initiator = tx, rx, initiator
 
     def send(self, m: dict):
+        tr = getattr(self.w, "transport", None)
+        if tr is not None and tr.get_write_buffer_size() > MAX_WRITE_BUFFER:
+            self.w.close()                                   # a peer that does not read must not fill our memory
+            raise ConnectionError("peer is not reading")
         pt = json.dumps(m, separators=(",", ":")).encode()
         self.w.write(base64.b64encode(self.tx.seal(pt)) + b"\n")
 

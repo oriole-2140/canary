@@ -511,3 +511,106 @@ def test_address_book_keeps_tried_and_new_apart_and_inbound_slots_evict_fairly()
     assert victim in flood and victim.since == max(p.since for p in flood)   # youngest of the biggest group
     node.conns = set(old + good)
     assert node._evict_inbound() is None                          # nothing unprotected: refuse the newcomer
+
+
+# ---------- hardening: what a validator signs, what it relays, what it buffers ----------
+class _FakeLink:
+    def __init__(self):
+        self.sent = []
+
+    def send(self, m):
+        self.sent.append(m)
+
+
+def test_validator_never_signs_two_votes_for_one_round_even_after_a_restart(tmp_path):
+    g = devnet_genesis(4, trust_period=TRUST)
+    d = str(tmp_path / "v0")
+    a = Node(devnet_wallet(0), g, 1, [], T, data_dir=d)
+    a.started = True
+    a._vote("prevote", "a" * 64)
+    a._vote("prevote", "b" * 64)                       # same round: the first vote stands
+    assert [m["vote"]["hash"] for m in a.mine] == ["a" * 64]
+    assert os.path.exists(os.path.join(d, "signed.json"))
+    b = Node(devnet_wallet(0), g, 1, [], T, data_dir=d)  # the process restarts and wants to say something else
+    b._vote("prevote", "b" * 64)
+    assert [m["vote"]["hash"] for m in b.mine] == ["a" * 64]
+    b._vote("precommit", "b" * 64)                       # a different kind is a different vote
+    assert len(b.mine) == 2
+
+
+def test_unreadable_vote_record_stops_the_validator_instead_of_risking_a_second_signature(tmp_path):
+    g = devnet_genesis(4, trust_period=TRUST)
+    d = tmp_path / "v0"
+    d.mkdir()
+    (d / "signed.json").write_text("{not json")
+    n = Node(devnet_wallet(0), g, 1, [], T, data_dir=str(d))
+    n._start_round(0)
+    assert n.halted and not n.started
+
+
+def test_forged_and_repeated_votes_are_not_relayed_and_forgers_are_scored():
+    from canary.ledger import make_vote
+    from canary.net import BAD_MSG
+    g = devnet_genesis(4, trust_period=TRUST)
+    n = Node(devnet_wallet(0), g, 1, [], T)
+    link = _FakeLink()
+    n.conns.add(link)
+    src = type("S", (), {"useful": 0})()
+    good = make_vote(g["chain_id"], devnet_wallet(1), "prevote", n.h, 0, "c" * 64)
+    assert n._handle({"type": "vote", "vote": good}, src) == 0
+    assert len(link.sent) == 1                          # verified, so passed on
+    again = dict(good, sig=good["sig"][:-2] + ("00" if good["sig"][-2:] != "00" else "11"))
+    assert n._handle({"type": "vote", "vote": again}, src) == 0
+    assert len(link.sent) == 1                          # already counted: neither checked nor relayed
+    forged = make_vote(g["chain_id"], devnet_wallet(2), "prevote", n.h, 0, "c" * 64)
+    forged["sig"] = "00" * (len(forged["sig"]) // 2)
+    assert n._handle({"type": "vote", "vote": forged}, src) == BAD_MSG
+    stranger = make_vote(g["chain_id"], devnet_user("mallory"), "prevote", n.h, 0, "c" * 64)
+    assert n._handle({"type": "vote", "vote": stranger}, src) == BAD_MSG
+    assert len(link.sent) == 1                          # nothing unverified went out
+
+
+def test_future_messages_are_bounded_and_not_relayed():
+    from canary.ledger import make_vote
+    from canary.net import FUTURE_VOTES
+    g = devnet_genesis(4, trust_period=TRUST)
+    n = Node(devnet_wallet(0), g, 1, [], T)
+    link, src = _FakeLink(), _FakeLink()
+    src.useful = 0
+    n.conns.add(link)
+    for i in range(FUTURE_VOTES + 50):
+        v = make_vote(g["chain_id"], devnet_wallet(1), "prevote", n.h + 1, i, "d" * 64)
+        n._handle({"type": "vote", "vote": v}, src)
+    assert len(n.future) == FUTURE_VOTES
+    assert not link.sent
+    far = make_vote(g["chain_id"], devnet_wallet(1), "prevote", n.h + 500, 0, "d" * 64)
+    n._handle({"type": "vote", "vote": far}, src)
+    assert len(n.future) == FUTURE_VOTES                # too far ahead to keep
+
+
+def test_a_peer_that_does_not_read_is_dropped_and_seen_ids_are_bounded():
+    from canary.net import Seen
+    from canary.p2p import Link, MAX_WRITE_BUFFER
+    import pytest
+
+    class Tr:
+        def get_write_buffer_size(self):
+            return MAX_WRITE_BUFFER + 1
+
+    class W:
+        transport, closed = Tr(), False
+
+        def close(self):
+            self.closed = True
+
+        def write(self, b):
+            raise AssertionError("must not write")
+    w = W()
+    link = Link(None, w, "peer", {}, None, None, True)
+    with pytest.raises(ConnectionError):
+        link.send({"type": "status"})
+    assert w.closed
+    s = Seen(cap=3)
+    for i in range(10):
+        s.add(i)
+    assert len(s) == 3 and 9 in s and 0 not in s

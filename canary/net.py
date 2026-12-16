@@ -88,7 +88,33 @@ ANCHORS = 2                        # long-lived outgoing peers remembered across
 MAX_DRIFT = 15                         # seconds a proposal's timestamp may run ahead of our clock
 WORK_RATE, WORK_BURST = 2.0, 16.0       # fresh scrypt checks per second (and burst) per remote IP
 BAD_WORK = 25                          # score for a solution that fails even a quarter of the difficulty
+SEEN_MAX = 50_000                      # message ids remembered (oldest forgotten first)
+FUTURE_VOTES, FUTURE_PROPOSALS = 512, 8   # unverified messages kept for the next height
+BAD_MSG = 10                           # score for a vote or proposal that fails verification
+ASKED_MAX = 256
 REGOSSIP = 3.0                         # seconds without a new height before our proposals and votes are re-sent
+
+
+class Seen:
+    """A set of message ids that forgets the oldest once it is full."""
+
+    def __init__(self, cap=SEEN_MAX):
+        self.cap, self.d = cap, {}
+
+    def add(self, x):
+        self.d.pop(x, None)
+        self.d[x] = None
+        if len(self.d) > self.cap:
+            del self.d[next(iter(self.d))]
+
+    def discard(self, x):
+        self.d.pop(x, None)
+
+    def __contains__(self, x):
+        return x in self.d
+
+    def __len__(self):
+        return len(self.d)
 
 
 @functools.lru_cache(maxsize=8192)
@@ -218,7 +244,7 @@ class Node:
         # weak subjectivity: knowledge older than the trust period needs a checkpoint before anything else
         self.stale = time.time() > anchor + self.chain.trust_period
         self.checkpoint, self.fork, self.sync_buf = checkpoint, False, []
-        self.seen: set[str] = set()
+        self.seen = Seen()
         self.conns: set = set()                # open p2p.Link objects
         self.writers: set = set()              # every open socket, handshaking or not (closed by stop)
         self.stopping = False
@@ -230,7 +256,9 @@ class Node:
         self.committed = asyncio.Event()
         self.rounds_used: list[int] = []
         self.asked: set[int] = set()        # round in which each height committed (from this node's view)
+        self.halted = False
         self._reset_height()
+        self._load_signed()
         if checkpoint:
             self._check_checkpoint()
 
@@ -311,6 +339,52 @@ class Node:
             if os.path.exists(old):
                 os.remove(old)
             self._save_anchors()
+
+    # A validator must never sign two different votes (or proposals) for the same height and round, even after a
+    # crash or restart: that is double-signing, and it can break safety. What we said and what we locked on is
+    # written to disk, and synced, before it is sent.
+    def _signed_path(self):
+        return os.path.join(self.data_dir, "signed.json") if self.data_dir else None
+
+    def _persist_signed(self):
+        p = self._signed_path()
+        if not p:
+            return
+        os.makedirs(self.data_dir, exist_ok=True)
+        doc = {"h": self.h, "mine": self.mine, "locked": self.locked, "locked_round": self.locked_round,
+               "valid": self.valid, "valid_round": self.valid_round}
+        tmp = f"{p}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(doc, f, separators=(",", ":"))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, p)
+
+    def _load_signed(self):
+        p = self._signed_path()
+        if not p or not os.path.exists(p):
+            return
+        try:
+            with open(p, encoding="utf-8") as f:
+                d = json.load(f)
+            if d["h"] != self.h or not isinstance(d["mine"], list):
+                return                                       # from an earlier height: nothing left to protect
+            self.mine = [m for m in d["mine"] if isinstance(m, dict)]
+            self.locked, self.locked_round = d["locked"], int(d["locked_round"])
+            self.valid, self.valid_round = d["valid"], int(d["valid_round"])
+        except (OSError, ValueError, KeyError, TypeError):
+            self.halted = True                               # an unreadable record: do not risk a second signature
+            self.log("signed.json is unreadable: refusing to vote until it is removed by hand")
+
+    def _said(self, kind, rnd):
+        """The vote or proposal we already made for this round, if any."""
+        for m in self.mine:
+            if kind == "proposal" and m.get("type") == "proposal" and m.get("round") == rnd:
+                return m
+            if kind != "proposal" and m.get("type") == "vote" and m["vote"].get("kind") == kind \
+                    and m["vote"].get("round") == rnd:
+                return m
+        return None
 
     def _anchor_path(self):
         return os.path.join(self.data_dir, "anchors.json") if self.data_dir else None
@@ -798,15 +872,21 @@ class Node:
             h = m.get("height") if t == "proposal" else (m.get("vote") or {}).get("height")
             if not isinstance(h, int) or h < self.h:
                 return
-            self.broadcast(m, skip=src)
-            if h > self.h:
-                self.future.append(m)
+            if h > self.h:                              # not checked yet, so not passed on
+                kept = sum(1 for x in self.future if x["type"] == t)
+                if h == self.h + 1 and kept < (FUTURE_VOTES if t == "vote" else FUTURE_PROPOSALS):
+                    self.future.append(m)
                 if h not in self.asked:                 # we probably missed a commit: ask for blocks
+                    if len(self.asked) >= ASKED_MAX:
+                        self.asked.clear()
                     self.asked.add(h)
                     self._send(src, {"type": "get_blocks", "from": self.chain.state.height + 1})
                 return
-            self._consensus_msg(m)
+            verdict = self._consensus_msg(m)
+            if verdict == "new":                        # only what verified is passed on
+                self.broadcast(m, skip=src)
             self._evaluate()
+            return BAD_MSG if verdict == "bad" else 0
 
     def _apply_committed(self, b) -> bool:
         if not isinstance(b, dict) or b.get("height") != self.chain.state.height + 1:
@@ -819,47 +899,60 @@ class Node:
         return True
 
     # ---------- consensus messages ----------
-    def _consensus_msg(self, m):
+    def _consensus_msg(self, m) -> str:
+        """"new" (verified and not known before), "dup" (nothing to add; nothing was verified) or "bad"."""
         if m["type"] == "proposal":
-            self._on_proposal(m)
-        else:
-            self._add_vote(m["vote"])
+            return self._on_proposal(m)
+        return self._add_vote(m["vote"])
 
-    def _on_proposal(self, m):
+    def _on_proposal(self, m) -> str:
         try:
             rnd, pol, blk = m["round"], m["pol_round"], m["block"]
             if not (isinstance(rnd, int) and isinstance(pol, int) and -1 <= pol < rnd):
-                return
+                return "bad"
+            if rnd in self.proposals:
+                return "dup"                                 # the first verified proposal of a round is the one we use
             who = m["validator"]
             if who != self.chain.proposer_for(self.h, rnd):
-                return
+                return "bad"
             keys = m["keys"]
             ml_pk = bytes.fromhex(keys["ml"])
             if address_of(ml_pk, bytes.fromhex(keys["slh"]), keys.get("v", 1)) != who:
-                return
+                return "bad"
             if not ML_DSA_44.verify(ml_pk, proposal_msg(self.chain_id, self.h, rnd, blk["hash"], pol),
                                     bytes.fromhex(m["sig"])):
-                return
+                return "bad"
         except (KeyError, TypeError, ValueError, AttributeError):
-            return
-        if rnd not in self.proposals:
-            self.proposals[rnd] = (blk, pol)
+            return "bad"
+        self.proposals[rnd] = (blk, pol)
+        return "new"
 
-    def _add_vote(self, v):
+    def _add_vote(self, v) -> str:
         try:
             if v["height"] != self.h:
-                return
+                return "dup"
+            claimed, kind, rnd = v.get("validator"), v["kind"], v["round"]
+            if not isinstance(claimed, str) or claimed not in self.chain.state.validators \
+                    or not isinstance(kind, str) or not isinstance(rnd, int):
+                return "bad"                                 # cheap checks first: no signature work for junk
+            prev = self.votes.get((kind, rnd), {}).get(claimed)
+            if prev is not None and (prev["hash"] == v.get("hash")
+                                     or any(e["a"]["validator"] == claimed for e in self.evidence)):
+                return "dup"                                 # already counted, or already proven a double-signer
             who = self.chain.check_vote(self.chain.state, v)
         except (TxError, KeyError, TypeError):
-            return
-        if who not in self.chain.state.validators:
-            return
-        box = self.votes.setdefault((v["kind"], v["round"]), {})
+            return "bad"
+        if who != claimed:
+            return "bad"
+        box = self.votes.setdefault((kind, rnd), {})
         prev = box.get(who)
         if prev is None:
             box[who] = v
-        elif prev["hash"] != v["hash"]:
+            return "new"
+        if prev["hash"] != v["hash"]:
             self._keep_evidence(prev, v)
+            return "new"
+        return "dup"
 
     def _keep_evidence(self, a, b):
         who = a["validator"]
@@ -893,20 +986,24 @@ class Node:
 
     # ---------- the state machine ----------
     def _start_round(self, rnd):
-        if self.stale:
+        if self.stale or self.halted:
             return
         self.r, self.step, self.started = rnd, PROPOSE, True
         if self.chain.proposer_for(self.h, rnd) == self.w.address:
-            if self.valid is not None:
-                blk, pol = self.valid, self.valid_round
-            else:
-                stamp = max(int(time.time()), self.chain.next_time())   # our clock may trail the slot slightly
-                blk, pol = self.chain.make_block(self.w, stamp, extra=self.evidence), -1
-            m = {"type": "proposal", "height": self.h, "round": rnd, "pol_round": pol, "block": blk,
-                 "validator": self.w.address, "keys": self.w.keys(),
-                 "sig": self.w.sign_ml(proposal_msg(self.chain_id, self.h, rnd, blk["hash"], pol))}
+            m = self._said("proposal", rnd)                  # after a restart, say the same thing again
+            if m is None:
+                if self.valid is not None:
+                    blk, pol = self.valid, self.valid_round
+                else:
+                    stamp = max(int(time.time()), self.chain.next_time())   # our clock may trail the slot slightly
+                    blk, pol = self.chain.make_block(self.w, stamp, extra=self.evidence), -1
+                m = {"type": "proposal", "height": self.h, "round": rnd, "pol_round": pol, "block": blk,
+                     "validator": self.w.address, "keys": self.w.keys(),
+                     "sig": self.w.sign_ml(proposal_msg(self.chain_id, self.h, rnd, blk["hash"], pol))}
+                self.mine.append(m)
+                self._persist_signed()
+            blk = m["block"]
             self.log("propose", blk["hash"][:8], f"({len(blk['txs'])} txs)")
-            self.mine.append(m)
             self.broadcast(m)
             self._on_proposal(m)
         else:
@@ -916,10 +1013,16 @@ class Node:
     def _vote(self, kind, value):
         if self.w.address not in self.chain.state.validators:     # followers keep the chain but do not vote
             return
+        said = self._said(kind, self.r)
+        if said is not None:                                 # one vote per kind and round, ever
+            self._add_vote(said["vote"])
+            self.broadcast(said)
+            return
         v = make_vote(self.chain_id, self.w, kind, self.h, self.r, value, self._vote_time(kind, value),
                       with_keys=self.w.address not in self.chain.state.keys)
-        self._add_vote(v)
         self.mine.append({"type": "vote", "vote": v})
+        self._persist_signed()                               # on disk before anyone can see it
+        self._add_vote(v)
         self.broadcast(self.mine[-1])
         if self.fault == "equivocate" and kind == "prevote":
             other = make_vote(self.chain_id, self.w, kind, self.h, self.r, None if value else "0" * 64)
@@ -995,6 +1098,7 @@ class Node:
                     self.fired.add(("polka", r))
                     if self.step == PREVOTE:
                         self.locked, self.locked_round = blk, r
+                        self._persist_signed()
                         self._vote("precommit", blk["hash"])
                         self.step, changed = PRECOMMIT, True
                     self.valid, self.valid_round = blk, r
