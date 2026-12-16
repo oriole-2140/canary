@@ -26,6 +26,11 @@ from .wallet import ADDR_PREFIX, V_HARDENED, VERSIONS, address_of
 COIN = 10 ** 8                      # 1 CNRY = 10^8 base units
 MAX_SUPPLY = 100_000_000 * COIN
 MEMPOOL_WORK = 32                   # pending work solutions kept (4 per block over the 8-block window)
+MEMPOOL_MAX = 1000                  # pending transactions kept in all
+MEMPOOL_COMMIT = 256                # ... of which commitments (they cost nothing to make)
+MAX_BLOCK_TXS = 500                 # transactions in one block
+MAX_BLOCK_COMMITS = 16              # commitments in one block (they need no signature and no fee)
+MAX_LIVE_COMMITS = 20_000           # commitments kept; the oldest is dropped to make room, so spam cannot lock others out
 WORK_CACHE = 4096                   # scrypt values remembered
 LADDERS = {"main": MAIN_LADDER, "toy": TOY_LADDER}
 PHASES = ("normal", "alert", "rescue")
@@ -222,6 +227,13 @@ class Chain:
                 raise TxError("malformed commitment")
             if c in st.commits:
                 raise TxError("commitment already exists")
+            n = getattr(st, "_nc", (height, 0))
+            n = n[1] if n[0] == height else 0
+            if n >= MAX_BLOCK_COMMITS:
+                raise TxError("too many commitments in this block")
+            st._nc = (height, n + 1)
+            if len(st.commits) >= MAX_LIVE_COMMITS:
+                del st.commits[min(st.commits, key=lambda k: (st.commits[k], k))]
             st.commits[c] = height
         elif t == "reveal":
             self._reveal(st, tx, height)
@@ -565,9 +577,23 @@ class Chain:
 
     def add_tx(self, tx: dict):
         """Pre-validate against the next block before adding to the mempool."""
-        if isinstance(tx, dict) and tx.get("type") == "work" and \
-                sum(t.get("type") == "work" for t in self.mempool) >= MEMPOOL_WORK:
+        if len(self.mempool) >= MEMPOOL_MAX:
+            raise TxError("the mempool is full")
+        if tx in self.mempool:
+            raise TxError("already pending")
+        kind = tx.get("type") if isinstance(tx, dict) else None
+        if kind == "work" and sum(t.get("type") == "work" for t in self.mempool) >= MEMPOOL_WORK:
             raise TxError("enough work is already pending")
+        if kind == "commit":                          # cheap: no state copy, no replay of the pool
+            c = tx.get("c")
+            if tx.get("chain") != self.chain_id or not isinstance(c, str) or len(c) != 64:
+                raise TxError("malformed commitment")
+            if c in self.state.commits or any(t.get("c") == c for t in self.mempool):
+                raise TxError("commitment already exists")
+            if sum(t.get("type") == "commit" for t in self.mempool) >= MEMPOOL_COMMIT:
+                raise TxError("enough commitments are already pending")
+            self.mempool.append(tx)
+            return
         st = copy.deepcopy(self.state)
         self._release(st, st.height + 1)
         for t in self.mempool:
@@ -589,6 +615,8 @@ class Chain:
         height, txs = st.height + 1, []
         self._release(st, height)
         for tx in list(extra or []) + self.mempool:
+            if len(txs) >= MAX_BLOCK_TXS:
+                break
             try:
                 self._apply_tx(st, tx, height)
                 txs.append(tx)
@@ -610,6 +638,8 @@ class Chain:
         st = copy.deepcopy(self.state)
         if b.get("chain") != self.chain_id or b.get("height") != st.height + 1 or b.get("prev") != st.tip:
             raise TxError("block does not extend the chain")
+        if not isinstance(b.get("txs"), list) or len(b["txs"]) > MAX_BLOCK_TXS:
+            raise TxError("too many transactions in the block")
         if b.get("proposer") not in st.validators:
             raise TxError("not a validator")
         keys = b.get("proposer_keys") or st.keys.get(b["proposer"]) or {}
@@ -642,6 +672,7 @@ class Chain:
         fees = st._fees
         self._close_work(st, b["height"], b["hash"])
         del st._fees, st._works
+        st.__dict__.pop("_nc", None)
         to_pot = fees * self.pot_bp // 10000
         r = self.reward(b["height"])
         mint = min(r - r * self.mine_bp // 10000, MAX_SUPPLY - st.minted)

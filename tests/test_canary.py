@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from canary import slh  # noqa: E402
+from canary import ledger, slh  # noqa: E402
 from canary.ecc import CURVES, hash_to_point  # noqa: E402
 from canary.ladder import MAIN_LADDER, TOY_LADDER, solve_toy  # noqa: E402
 from canary.ledger import COIN, MAX_SUPPLY, Chain, TxError, certify, make_claim, make_transfer, mode_for, tx_msg  # noqa: E402
@@ -627,3 +627,46 @@ def test_an_earlier_commitment_takes_over_an_open_claim_and_is_paid_when_the_win
     assert ch.state.bal(finder.address) == reward and ch.state.bal(thief.address) == 50 * COIN
     assert ch.state.pot == 1000 * COIN - reward and ch.state.reserved == 0
     assert not ch.state.claims[rung.id]["pending"]
+
+
+# ---------- commitments cost nothing, so they are bounded ----------
+def _commit(i):
+    return {"type": "commit", "chain": "t", "c": f"{i:064x}"}
+
+
+def test_commitments_per_block_and_in_the_mempool_are_capped():
+    ch, val, _, _ = _window_net()
+    for i in range(ledger.MEMPOOL_COMMIT):
+        ch.add_tx(_commit(i))
+    with pytest.raises(TxError, match="enough commitments"):
+        ch.add_tx(_commit(10_000))
+    with pytest.raises(TxError):
+        ch.add_tx(_commit(0))                           # a repeat is refused cheaply
+    b = ch.produce(val, 1)
+    assert len(b["txs"]) == ledger.MAX_BLOCK_COMMITS
+    assert len(ch.state.commits) == ledger.MAX_BLOCK_COMMITS
+    bad = ch.make_block(val, 2)
+    bad["txs"] = [_commit(20_000 + i) for i in range(ledger.MAX_BLOCK_COMMITS + 1)]
+    with pytest.raises(TxError):
+        ch.execute(bad)
+
+
+def test_oldest_commitment_is_dropped_when_the_store_is_full(monkeypatch):
+    monkeypatch.setattr(ledger, "MAX_LIVE_COMMITS", 5)
+    ch, val, _, _ = _window_net()
+    for i in range(8):
+        ch.add_tx(_commit(i))
+    ch.produce(val, 1)
+    assert sorted(ch.state.commits) == [f"{i:064x}" for i in range(3, 8)]
+
+
+def test_a_block_may_not_hold_more_than_the_transaction_limit(monkeypatch):
+    monkeypatch.setattr(ledger, "MAX_BLOCK_TXS", 3)
+    ch, val, _, _ = _window_net()
+    for i in range(6):
+        ch.add_tx(_commit(i))
+    assert len(ch.produce(val, 1)["txs"]) == 3
+    big = ch.make_block(val, 2)
+    big["txs"] = [_commit(100 + i) for i in range(4)]
+    with pytest.raises(TxError, match="too many"):
+        ch.execute(big)
