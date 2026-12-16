@@ -56,7 +56,9 @@ python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
    It prints the genesis hash. Publish `genesis.json` and that hash. Everyone checks the hash their node prints.
 
 4. **Start the validators** before the launch time; they wait for it. On a fresh Debian or Ubuntu server,
-   `sudo bash deploy/install.sh --genesis genesis.json --wallet wallet.json --seeds HOST:PORT [--mine ADDRESS]`
+   `sudo bash deploy/install.sh --genesis genesis.json --wallet wallet.json --seeds HOST:PORT [--mine ADDRESS]`
+
+   A public operator who also wants HTTPS, a firewall and the alarm board on the same server can run `sudo bash deploy/server-setup.sh --domain NAME --genesis genesis.json [--mine ADDRESS]` instead; it calls `install.sh` and then sets up Caddy and refreshes `alarm/status.json` every minute.
    installs the code, a systemd service, an optional CPU-limited miner and a `canary-status` command.
    The unit files `deploy/canary-node.service` and `deploy/canary-node.env` do the same by hand. By hand:
 
