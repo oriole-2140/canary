@@ -576,3 +576,54 @@ def test_published_checkpoint_needs_k_trusted_operators_and_stops_on_conflict(tm
     ck.add_attestation(f, a3)
     with pytest.raises(SystemExit, match="disagree"):
         cli(["--dir", str(tmp_path), "node", "0", "--checkpoint-file", f, "--trust", ",".join(trusted)])
+
+
+# ---------- a revealed proof is public: the claim window ----------
+def _window_net(window=3):
+    val, b, c = W("v"), W("b"), W("c")
+    g = {"chain_id": "t", "time": 0, "ladder": "toy", "alloc": {c.address: 50 * COIN}, "pot": 1000 * COIN,
+         "validators": [{"address": val.address}], "params": {"claim_window": window}}
+    return Chain(g), val, b, c
+
+
+def test_a_copier_cannot_take_a_claim_after_the_proof_is_public():
+    ch, val, finder, thief = _window_net()
+    rung = TOY_LADDER[1]
+    proof = solve_toy(rung, "t")
+    cm_f, rv_f = make_claim("t", rung.id, proof, finder.address, "s1")
+    cm_t, rv_t = make_claim("t", rung.id, proof, thief.address, "s2")
+    ch.add_tx(cm_f)
+    ch.produce(val, 1)
+    ch.add_tx(rv_f)
+    ch.produce(val, 2)
+    held = ch.state.claims[rung.id]
+    assert held["pending"] and held["to"] == finder.address and ch.state.bal(finder.address) == 0
+    ch.add_tx(cm_t)                                     # the thief learned the proof from the reveal
+    ch.produce(val, 3)
+    with pytest.raises(TxError):                        # its commitment is later than the finder's
+        ch.add_tx(rv_t)
+
+
+def test_an_earlier_commitment_takes_over_an_open_claim_and_is_paid_when_the_window_closes():
+    ch, val, finder, thief = _window_net()
+    rung = TOY_LADDER[1]
+    proof = solve_toy(rung, "t")
+    cm_f, rv_f = make_claim("t", rung.id, proof, finder.address, "s1")
+    cm_t, rv_t = make_claim("t", rung.id, proof, thief.address, "s2")
+    ch.add_tx(cm_f)
+    ch.produce(val, 1)                                  # the finder committed first
+    ch.add_tx(cm_t)
+    ch.produce(val, 2)
+    ch.add_tx(rv_t)                                     # a proposer got the thief's reveal in first
+    ch.produce(val, 3)
+    assert ch.state.claims[rung.id]["to"] == thief.address
+    ch.add_tx(rv_f)                                     # the finder's reveal, inside the window
+    ch.produce(val, 4)
+    assert ch.state.claims[rung.id]["to"] == finder.address
+    assert ch.ecc_alarm() or ch.phase() in ("normal", "alert", "rescue")   # the break itself counted at once
+    for t in range(5, 12):
+        ch.produce(val, t)
+    reward = 1000 * COIN * rung.share_bp // 10000
+    assert ch.state.bal(finder.address) == reward and ch.state.bal(thief.address) == 50 * COIN
+    assert ch.state.pot == 1000 * COIN - reward and ch.state.reserved == 0
+    assert not ch.state.claims[rung.id]["pending"]

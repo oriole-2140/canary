@@ -40,11 +40,12 @@ MAIN_PARAMS = {
     "work_n": 1 << 14, "difficulty": 1 << 10, "block_time": 60,
     "bft_time": True,                         # block time = weighted median of the precommit times
     "genesis_fade": 525_600,                  # first validators' unstaked power fades over one year
+    "claim_window": 1440,                     # a ladder claim stays open for a day: an earlier commitment takes it over
 }
 # public testnet: the main rules and ladder on a shorter clock, so that staking, unbonding and the fade of
 # genesis power can be watched within weeks. The trust period stays below the unbonding time (checkpoint.py).
 TESTNET_PARAMS = dict(MAIN_PARAMS, unbond_blocks=1440, trust_period=16 * 3600, genesis_fade=10_080,
-                      rescue_delay=60)
+                      rescue_delay=60, claim_window=60)
 NETWORKS = {"main": ("canary-1", MAIN_PARAMS), "testnet": ("canary-testnet-1", TESTNET_PARAMS)}
 TOY_PARAMS = {"block_reward": 10 * COIN, "halving": 64, "mine_bp": 8000, "work_target": 2, "work_max": 4,
               "work_window": 8, "retarget": 4, "work_n": 16, "difficulty": 4, "genesis_fade": 16}

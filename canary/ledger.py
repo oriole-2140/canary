@@ -76,6 +76,7 @@ class State:
                                                # and blocks may leave them out (an address commits to its keys)
         self.moved = [-1, 0, 0]                # [height, power moved in that block, total power at its start]
         self.pot = 0
+        self.reserved = 0                      # part of the vault already promised to claims still inside their window
         self.minted = 0
         self.difficulty = 1                    # work difficulty (canary/launch.py)
         self.recent: list[str] = []            # hashes a work solution may build on, newest last
@@ -101,6 +102,11 @@ class Chain:
         # rescue needs this many broken rescue rungs, and the alert phase must have lasted this many blocks
         self.rescue_quorum = p.get("rescue_quorum", 2)
         self.rescue_delay = p.get("rescue_delay", 4320 if ladder == "main" else 1)
+        # A revealed proof is public the moment it is broadcast, so a block proposer could copy it. A claim therefore
+        # stays open for this many blocks after the first valid reveal: within the window, a reveal whose commitment
+        # sits in a strictly earlier block takes the payout over. A copier's commitment can only be made after the
+        # proof is public, so it is always later than the finder's. 0 pays at once.
+        self.claim_window = p.get("claim_window", 0)
         # staking: voting power per bonded coin, minimum bond, how long unbonded stake stays slashable
         self.power_unit = p.get("power_unit", 100 * COIN)
         self.min_bond = p.get("min_bond", self.power_unit)
@@ -381,7 +387,18 @@ class Chain:
             st.validators.pop(fr, None)
         st._fees = getattr(st, "_fees", 0) + fee
 
+    def _settle(self, st: State, height: int):
+        """Pay the claims whose window has closed."""
+        for rid in sorted(st.claims):
+            c = st.claims[rid]
+            if c.get("pending") and height >= c["final"]:
+                st.pot -= c["reward"]
+                st.reserved -= c["reward"]
+                st.balances[c["to"]] = st.bal(c["to"]) + c["reward"]
+                c["pending"] = False
+
     def _release(self, st: State, height: int):
+        self._settle(st, height)
         keep = []
         for u in st.unbonding:
             if u["release"] <= height:
@@ -430,7 +447,8 @@ class Chain:
         rung = self.rungs.get(tx.get("rung"))
         if rung is None:
             raise TxError("unknown ladder rung")
-        if rung.id in st.claims:
+        held = st.claims.get(rung.id)
+        if held is not None and not held.get("pending"):
             raise TxError("rung already broken")
         to, salt, proof = tx.get("to"), tx.get("salt"), tx.get("proof")
         if not (isinstance(to, str) and to.startswith(ADDR_PREFIX)) or not isinstance(salt, str):
@@ -439,13 +457,23 @@ class Chain:
         h = st.commits.get(c)
         if h is None or h >= height:
             raise TxError("a commitment in an earlier block is required")
+        if held is not None and h >= held["commit"]:
+            raise TxError("rung already broken")             # an open claim yields only to an earlier commitment
         if not rung.check(self.chain_id, proof):
             raise TxError("invalid proof")
-        reward = st.pot * rung.share_bp // 10000
-        st.pot -= reward
-        st.balances[to] = st.bal(to) + reward
-        st.claims[rung.id] = {"to": to, "height": height, "reward": reward}
         del st.commits[c]
+        if held is not None:
+            held["to"], held["commit"] = to, h
+            return
+        reward = (st.pot - st.reserved) * rung.share_bp // 10000
+        claim = {"to": to, "height": height, "reward": reward, "commit": h}
+        if self.claim_window:
+            claim["pending"], claim["final"] = True, height + self.claim_window
+            st.reserved += reward
+        else:
+            st.pot -= reward
+            st.balances[to] = st.bal(to) + reward
+        st.claims[rung.id] = claim
 
     # ---------- validators and votes ----------
     @staticmethod
