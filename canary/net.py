@@ -255,6 +255,7 @@ class Node:
         # weak subjectivity: knowledge older than the trust period needs a checkpoint before anything else
         self.stale = time.time() > anchor + self.chain.trust_period
         self.checkpoint, self.fork, self.sync_buf = checkpoint, False, []
+        self.sync_src = None                 # the one peer a checkpoint download is taken from
         self.seen = Seen()
         self.conns: set = set()                # open p2p.Link objects
         self.writers: set = set()              # every open socket, handshaking or not (closed by stop)
@@ -289,15 +290,20 @@ class Node:
         cp = self.checkpoint
         if not cp or self.fork or not isinstance(blocks, list):
             return
+        if self.sync_buf and self.sync_src is not src:
+            if self.sync_src in self.conns:
+                return                                       # one source per download: others cannot splice blocks in
+            self.sync_buf = []                               # that peer left: start over
         for b in blocks:
             if isinstance(b, dict) and b.get("height") == self.chain.state.height + 1 + len(self.sync_buf) \
                     and b["height"] <= cp["height"]:
                 self.sync_buf.append(b)
+                self.sync_src = src
         if not self.sync_buf or self.sync_buf[-1]["height"] < cp["height"]:
             if blocks:
                 self._send(src, {"type": "get_blocks", "from": self.chain.state.height + 1 + len(self.sync_buf)})
             return
-        buf, self.sync_buf = self.sync_buf, []
+        buf, self.sync_buf, self.sync_src = self.sync_buf, [], None
         ok = links_to(buf, self.chain.state.tip, self.chain.state.height, cp)
         if ok:
             try:

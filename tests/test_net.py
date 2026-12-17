@@ -693,3 +693,24 @@ def test_a_proposal_whose_body_was_altered_in_transit_is_dropped_and_the_real_on
         tamper(bad["block"])
         assert node._on_proposal(bad) == "bad" and 0 not in node.proposals
     assert node._on_proposal(m) == "new" and node.proposals[0][0]["hash"] == blk["hash"]
+
+
+def test_a_checkpoint_download_comes_from_one_peer_so_others_cannot_splice_blocks_in():
+    g = devnet_genesis(4, trust_period=TRUST)
+    node = Node(devnet_wallet(0), g, 40320, [], T, checkpoint={"height": 5, "hash": "ab" * 32})
+    sent = []
+    node._send = lambda link, m: sent.append((link, m))
+
+    class P:
+        pass
+    a, b = P(), P()
+    node.conns = {a, b}
+    node._sync_blocks([{"height": 0}, {"height": 1}], a)
+    assert [x["height"] for x in node.sync_buf] == [0, 1] and node.sync_src is a
+    node._sync_blocks([{"height": 2, "evil": True}], b)                 # another peer's block is ignored
+    assert [x["height"] for x in node.sync_buf] == [0, 1]
+    node._sync_blocks([{"height": 2}], a)
+    assert [x["height"] for x in node.sync_buf] == [0, 1, 2]
+    node.conns = {b}                                                    # the source left: start again
+    node._sync_blocks([{"height": 0}], b)
+    assert [x["height"] for x in node.sync_buf] == [0] and node.sync_src is b

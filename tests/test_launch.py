@@ -334,8 +334,10 @@ def test_launch_from_a_genesis_file_with_the_cli(tmp_path):
     env = dict(os.environ, PYTHONUTF8="1")
 
     def canary(*args, d="op"):
-        return subprocess.run([py, "-m", "canary", "--dir", str(tmp_path / d), *args], cwd=root, env=env,
-                              capture_output=True, text=True, check=True).stdout
+        r = subprocess.run([py, "-m", "canary", "--dir", str(tmp_path / d), *args], cwd=root, env=env,
+                           capture_output=True, text=True)
+        assert r.returncode == 0, f"canary {args[:2]} failed: {r.stderr[-600:]} {r.stdout[-300:]}"
+        return r.stdout
 
     val = canary("wallet", "val").split()[1]
     canary("wallet", "fol", d="fol")

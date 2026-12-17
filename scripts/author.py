@@ -42,7 +42,7 @@ def msg(name: str, digest: str) -> bytes:
     return f"canary/paper/v1|{name}|{digest}".encode()
 
 
-def main(cmd):
+def main(cmd, expected=None):
     if cmd == "id":
         w = load_or_create()
         print(w.address)
@@ -61,16 +61,29 @@ def main(cmd):
         with open(SIG, encoding="utf-8") as f:
             s = json.load(f)
         pk, slh_pk = bytes.fromhex(s["keys"]["ml"]), bytes.fromhex(s["keys"]["slh"])
-        ok_addr = address_of(pk, slh_pk) == s["address"]
-        print("key matches address:", ok_addr)
+        good = address_of(pk, slh_pk) == s["address"]
+        print("key matches address:", good)
+        if expected is not None:             # the file carries its own key: pin the author address you trust
+            same = expected.replace(" ", "") == s["address"]
+            print("address is the one you expected:", same)
+            good = good and same
+        else:
+            print("note: the key comes from signature.json itself; pass the author address to pin it:"
+                  " python scripts/author.py verify <address>")
+        listed = {it["file"] for it in s["files"]}
+        if listed != set(PAPERS):
+            print("files signed:", sorted(listed), "but expected", sorted(PAPERS))
+            good = False
         for it in s["files"]:
             with open(os.path.join(ROOT, "site", it["file"]), "rb") as f:
                 d = hashlib.sha256(f.read()).hexdigest()
             ok = d == it["sha256"] and ML_DSA_44.verify(pk, msg(it["file"], d), bytes.fromhex(it["sig"]))
             print(it["file"], "signature OK" if ok else "MISMATCH")
+            good = good and ok
+        sys.exit(0 if good else 1)
     else:
         print(__doc__)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "")
+    main(sys.argv[1] if len(sys.argv) > 1 else "", " ".join(sys.argv[2:]) or None)
