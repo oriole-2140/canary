@@ -614,3 +614,62 @@ def test_a_peer_that_does_not_read_is_dropped_and_seen_ids_are_bounded():
     for i in range(10):
         s.add(i)
     assert len(s) == 3 and 9 in s and 0 not in s
+
+
+def test_a_public_peer_cannot_point_us_at_internal_addresses():
+    g = devnet_genesis(4, trust_period=TRUST)
+    node = Node(devnet_wallet(0), g, 40300, [], T)
+
+    class Fake:
+        peer, initiator = devnet_user("mallory").address, False
+
+        def __init__(self, ip):
+            self.ip = ip
+    mixed = ["127.0.0.1:26650", "10.0.0.5:26650", "192.168.1.9:26650", "169.254.0.1:26650", "[::1]:1", "8.8.8.8:26650"]
+    node._handle({"type": "peers", "addrs": mixed}, Fake("8.8.4.4"))
+    assert set(node.book) == {"8.8.8.8:26650"}
+    local = Node(devnet_wallet(0), g, 40301, [], T)
+    local._handle({"type": "peers", "addrs": mixed[:3]}, Fake("127.0.0.1"))      # a local test network may
+    assert {"127.0.0.1:26650", "10.0.0.5:26650"} <= set(local.book)
+
+
+def test_a_huge_line_before_the_handshake_is_refused_and_nobody_is_evicted_by_it():
+    async def main():
+        port = free_ports(1)[0]
+        node = Node(devnet_wallet(0), devnet_genesis(4, trust_period=TRUST), port, [], T)
+        await node.start()
+        try:
+            r, w = await asyncio.open_connection("127.0.0.1", port)
+            w.write(b"x" * (200 * 1024))
+            try:
+                await w.drain()
+            except OSError:
+                pass
+            try:
+                assert await asyncio.wait_for(r.read(1), 5) == b""                # dropped, not read to 8 MB
+            except OSError:
+                pass
+            assert node.refused >= 1
+            w.close()
+        finally:
+            await node.stop()
+    run(main)
+
+
+def test_a_refused_stake_transaction_leaves_the_sender_nonce_alone():
+    from canary.ledger import TxError
+    g = devnet_genesis(4, trust_period=TRUST)
+    node = Node(devnet_wallet(0), g, 40302, [], T)
+    ch = node.chain
+    w = devnet_user("alice")
+    ch.state.balances[w.address] = 10_000 * COIN
+    big = make_stake(ch.chain_id, w, "bond", 5_000 * COIN, ch.min_fee, 0)        # moves too much power in one block
+    st = ch.state
+    before = (dict(st.nonces), list(st.moved))
+    import copy
+    work = copy.deepcopy(st)
+    try:
+        ch._apply_tx(work, big, st.height + 1)
+    except TxError:
+        pass
+    assert work.nonces.get(w.address, 0) == 0 and work.moved == before[1]

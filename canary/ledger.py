@@ -352,13 +352,14 @@ class Chain:
             st.wcount = 0
 
     # ---------- staking ----------
-    def _move(self, st: State, height: int, delta: int):
-        """Bound the power moved by bonding and unbonding in one block (keeps 2/3 quorums overlapping)."""
-        if st.moved[0] != height:
-            st.moved = [height, 0, self.total_power(st)]
-        st.moved[1] += abs(delta)
-        if 3 * st.moved[1] >= st.moved[2]:
+    def _move(self, st: State, height: int, delta: int) -> list:
+        """Bound the power moved by bonding and unbonding in one block (keeps 2/3 quorums overlapping).
+        Pure: returns the new `moved` record, so a refused transaction leaves nothing behind."""
+        mv = list(st.moved) if st.moved[0] == height else [height, 0, self.total_power(st)]
+        mv[1] += abs(delta)
+        if 3 * mv[1] >= mv[2]:
             raise TxError("too much voting power changes in one block; split it over several blocks")
+        return mv
 
     def _stake(self, st: State, tx: dict, height: int):
         fr = tx.get("from")
@@ -380,8 +381,9 @@ class Chain:
         old_power, new_power = st.validators.get(fr, 0), new // self.power_unit + st.gpow.get(fr, 0)
         if self.total_power(st) - old_power + new_power <= 0:
             raise TxError("cannot remove the last validator")
-        self._auth(st, tx)
-        self._move(st, height, new_power - old_power)
+        moved = self._move(st, height, new_power - old_power)
+        self._auth(st, tx)                    # last check: it bumps the nonce, so nothing may refuse after it
+        st.moved = moved
         if tx["type"] == "bond":
             st.keys[fr] = _pubkeys(tx["keys"])
         st.balances[fr] = st.bal(fr) - fee

@@ -206,7 +206,7 @@ async def handshake(r, w, wallet, chain_id: str, initiator: bool, timeout: float
         return await asyncio.wait_for(_handshake(r, w, wallet, chain_id, initiator), timeout)
     except asyncio.TimeoutError:
         raise HandshakeError("timeout")
-    except (ConnectionError, asyncio.IncompleteReadError, asyncio.LimitOverrunError) as e:
+    except (ConnectionError, asyncio.IncompleteReadError, asyncio.LimitOverrunError, ValueError) as e:
         raise HandshakeError(f"connection: {e}")
 
 

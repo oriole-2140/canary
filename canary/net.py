@@ -78,6 +78,8 @@ RATE, BURST = 200.0, 400.0         # messages per second per link
 BAN_SCORE, BAN_SECONDS = 100, 60.0
 KNOWN = {"query", "status", "get_blocks", "blocks", "tx", "commit", "proposal", "vote", "get_peers", "peers"}
 TARGET_OUT = 8                     # outgoing links a node tries to keep
+HANDSHAKE_LINE = 64 * 1024          # a handshake line is a few KB; the big line limit applies only after it
+MAX_PENDING = 32                    # incoming connections still shaking hands, beyond MAX_IN
 MAX_IN, MAX_PER_HOST = 64, 16      # incoming links in total, and from one IP address
 BOOK_MAX, PEERS_MAX = 1000, 32     # address-book size; addresses in one peers reply
 SEED_RETRY, DROP_AFTER = 30.0, 5   # longest wait between tries of a seed; failures before forgetting an address
@@ -129,6 +131,15 @@ def addr_group(a: str) -> str:
     if ip.version == 4:
         return "v4:" + ".".join(h.split(".")[:2])
     return "v6:" + ip.exploded[:9]
+
+
+def _is_local(h) -> bool | None:
+    """True for loopback, private, link-local and other non-public addresses; False for public ones; None if not an IP."""
+    import ipaddress
+    try:
+        return not ipaddress.ip_address(h).is_global
+    except (ValueError, TypeError):
+        return None
 
 
 def norm_addr(a, host="127.0.0.1") -> str | None:
@@ -657,15 +668,10 @@ class Node:
             w.close()                                        # refused before the costly handshake
             self.refused += 1
             return
-        if sum(self.inbound.values()) >= MAX_IN:
-            victim = self._evict_inbound()
-            if victim is None:
-                w.close()
-                self.refused += 1
-                return
-            self.log("evicted incoming", victim.peer[:12], "for a new connection")
-            self.conns.discard(victim)
-            victim.close()
+        if sum(self.inbound.values()) >= MAX_IN + MAX_PENDING:
+            w.close()                                        # nobody is evicted before the newcomer proves who it is
+            self.refused += 1
+            return
         self.inbound[ip] = self.inbound.get(ip, 0) + 1
         try:
             await self._serve(r, w, initiator=False)
@@ -697,7 +703,9 @@ class Node:
 
     async def _serve_link(self, r, w, initiator: bool, addr: str | None):
         try:
+            r._limit = HANDSHAKE_LINE                         # asyncio StreamReader: small lines until authenticated
             link = await handshake(r, w, self.w, self.chain_id, initiator)
+            r._limit = MAX_LINE
         except HandshakeError as e:
             self.refused += 1
             self.log("handshake refused:", e)
@@ -712,6 +720,15 @@ class Node:
                 or (initiator and any(c.peer == link.peer and c.initiator for c in self.conns)):
             link.close()                                     # ourselves, a banned node, or a duplicate link
             return link.peer
+        if not initiator and sum(1 for c in self.conns if not c.initiator) >= MAX_IN:
+            victim = self._evict_inbound()                    # only an authenticated newcomer displaces anyone
+            if victim is None:
+                link.close()
+                self.refused += 1
+                return link.peer
+            self.log("evicted incoming", victim.peer[:12], "for a new connection")
+            self.conns.discard(victim)
+            victim.close()
         self.conns.add(link)
         bucket, score = Bucket(RATE, BURST, time.monotonic()), 0
         try:
@@ -806,9 +823,12 @@ class Node:
         if t == "peers":
             addrs = m.get("addrs")
             src_net = self.source_of(src)
+            local = _is_local(getattr(src, "ip", None))      # a local test network may talk about local addresses
             for a in (addrs if isinstance(addrs, list) else [])[:PEERS_MAX]:
                 if isinstance(a, str):                        # a bare port would mean "on my own host"
-                    self._learn(a, src=src_net)
+                    n = norm_addr(a)
+                    if n and (local or _is_local(n.rpartition(":")[0]) is False):
+                        self._learn(a, src=src_net)
             return
         if t == "status" and isinstance(m.get("listen"), int) and getattr(src, "ip", None):
             self._learn(f"{src.ip}:{m['listen']}", src=self.source_of(src))   # a candidate until we reach it
