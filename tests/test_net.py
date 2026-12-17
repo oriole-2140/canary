@@ -673,3 +673,23 @@ def test_a_refused_stake_transaction_leaves_the_sender_nonce_alone():
     except TxError:
         pass
     assert work.nonces.get(w.address, 0) == 0 and work.moved == before[1]
+
+
+def test_a_proposal_whose_body_was_altered_in_transit_is_dropped_and_the_real_one_still_counts():
+    import copy
+    from canary.net import proposal_msg
+    g = devnet_genesis(4, trust_period=TRUST)
+    probe = Node(devnet_wallet(0), g, 40310, [], T)
+    who = probe.chain.proposer_for(probe.h, 0)
+    w = next(devnet_wallet(i) for i in range(4) if devnet_wallet(i).address == who)
+    node = Node(devnet_wallet(1 if w.address != devnet_wallet(1).address else 2), g, 40311, [], T)
+    blk = node.chain.make_block(w, int(__import__("time").time()))
+    m = {"type": "proposal", "height": node.h, "round": 0, "pol_round": -1, "block": blk, "validator": w.address,
+         "keys": w.keys(), "sig": w.sign_ml(proposal_msg(node.chain_id, node.h, 0, blk["hash"], -1))}
+    for tamper in (lambda b: b["txs"].append({"type": "commit", "chain": b["chain"], "c": "0" * 64}),
+                   lambda b: b.__setitem__("time", b["time"] + 5),
+                   lambda b: b.__setitem__("txs_root", "0" * 64)):
+        bad = copy.deepcopy(m)
+        tamper(bad["block"])
+        assert node._on_proposal(bad) == "bad" and 0 not in node.proposals
+    assert node._on_proposal(m) == "new" and node.proposals[0][0]["hash"] == blk["hash"]

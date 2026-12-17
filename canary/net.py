@@ -68,7 +68,7 @@ from dilithium_py.ml_dsa import ML_DSA_44
 
 from .checkpoint import block_at, links_to
 from .launch import TOY_PARAMS as TOY_MINING
-from .ledger import COIN, Chain, TxError, canon, make_vote, validator_entry
+from .ledger import COIN, Chain, TxError, canon, make_vote, sha, validator_entry
 from .p2p import Bucket, FrameError, HandshakeError, handshake
 from .wallet import Wallet, address_of
 
@@ -939,6 +939,8 @@ class Node:
             ml_pk = bytes.fromhex(keys["ml"])
             if address_of(ml_pk, bytes.fromhex(keys["slh"]), keys.get("v", 1)) != who:
                 return "bad"
+            if not isinstance(blk, dict) or not self._intact(blk):
+                return "bad"                                 # the signature covers the hash: the body must match it
             if not ML_DSA_44.verify(ml_pk, proposal_msg(self.chain_id, self.h, rnd, blk["hash"], pol),
                                     bytes.fromhex(m["sig"])):
                 return "bad"
@@ -946,6 +948,16 @@ class Node:
             return "bad"
         self.proposals[rnd] = (blk, pol)
         return "new"
+
+    @staticmethod
+    def _intact(blk) -> bool:
+        """The hash in a proposal is what is signed, so the body must really hash to it (a relay cannot swap the
+        transactions or the header fields without being noticed; a copy altered in transit is dropped)."""
+        try:
+            return blk["txs_root"] == sha(canon(blk["txs"])) and blk["hash"] == sha(canon(Chain._header(blk))) \
+                and ("lc_root" not in blk or blk["lc_root"] == sha(canon(blk["last_commit"])))
+        except (KeyError, TypeError, ValueError):
+            return False
 
     def _add_vote(self, v) -> str:
         try:
@@ -993,9 +1005,9 @@ class Node:
         return 3 * p > self.chain.total_power(self.chain.state)
 
     def _is_valid(self, blk) -> bool:
-        hsh = blk.get("hash")
         if not isinstance(blk.get("time"), int) or blk["time"] > time.time() + MAX_DRIFT:
             return False                                     # stamped in the future: not before its time
+        hsh = sha(canon(blk))                                # the whole block, so an altered copy cannot poison the cache
         if hsh not in self.valid_cache:
             try:
                 self.chain.execute(blk)
