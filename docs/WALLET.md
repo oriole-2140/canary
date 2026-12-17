@@ -9,6 +9,13 @@ future main network, so practise them now.
 **two private keys**: an ML-DSA key that signs everyday transactions, and an SLH-DSA rescue key. The address
 (`cnry1...`) is derived from their public halves and is safe to share.
 
+A new wallet is **hardened** by default: its address commits to the rule "every transaction carries both
+signatures" (ML-DSA and the hash-based rescue key), in every phase except rescue. If one of the two schemes
+is ever broken suddenly, coins at a hardened address are still safe, because an attacker would have to break
+both. The price is a larger transaction. `wallet NAME --plain` makes an ordinary address, which needs the
+second signature only once the alarm ladder reaches the alert phase. The kind is part of the address, so it
+cannot be changed later: to switch, make a new wallet and send the coins to it.
+
 - **Whoever has the file can spend the coins.** There is no password and no recovery service. Do not paste the
   file into chats, issues or screenshots, and do not commit it to a repository.
 - **If you lose the file, the coins are gone.** Nobody, including the author, can restore them.

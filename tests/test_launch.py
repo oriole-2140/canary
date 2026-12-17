@@ -481,3 +481,19 @@ def test_registered_keys_and_single_certificates_keep_blocks_small(tmp_path):
     (tmp_path / "chain.jsonl.tip").write_text(json.dumps({"height": 1, "hash": "x", "cert": {}}), encoding="utf-8")
     short = Chain.load_log(str(tmp_path / "chain.jsonl"))
     assert short.state.height == 2 and short.log_torn
+
+
+def test_new_wallets_are_hardened_unless_plain_is_asked_for(tmp_path):
+    import json
+    import subprocess
+    py, root = sys.executable, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    def make(name, *flags):
+        r = subprocess.run([py, "-m", "canary", "--dir", str(tmp_path), "wallet", name, *flags], cwd=root,
+                           env=dict(os.environ, PYTHONUTF8="1"), capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        return json.loads((tmp_path / "wallets" / f"{name}.json").read_text())
+    assert make("a")["hardened"] is True
+    assert make("b", "--plain")["hardened"] is False
+    assert make("c", "--hardened")["hardened"] is True
+    assert make("a2")["address"] != make("b2", "--plain")["address"]

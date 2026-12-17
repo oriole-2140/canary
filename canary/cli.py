@@ -87,7 +87,9 @@ def main(argv=None):
     ap.add_argument("--dir", default="devnet")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("init"); p.add_argument("--ladder", default="main", choices=["main", "toy"])
-    p = sub.add_parser("wallet"); p.add_argument("name"); p.add_argument("--hardened", action="store_true", help="always require both signatures outside rescue")
+    p = sub.add_parser("wallet"); p.add_argument("name")
+    p.add_argument("--plain", action="store_true", help="an ordinary address (ML-DSA alone in the normal phase); the default is hardened")
+    p.add_argument("--hardened", action="store_true", help="the default; kept for older scripts")
     sub.add_parser("balance")
     p = sub.add_parser("send"); p.add_argument("frm"); p.add_argument("to"); p.add_argument("amount", type=float); p.add_argument("--fee", type=int, default=10_000)
     sub.add_parser("produce")
@@ -262,9 +264,12 @@ def main(argv=None):
         print("test wallet (faucet)", fau.address, "1,000,000 CNRY")
         return
     if a.cmd == "wallet":
-        w = Wallet.create(a.name, a.hardened)
+        w = Wallet.create(a.name, not a.plain)
         _save_wallet(d, w, overwrite=False)
         print(a.name, w.address)
+        if w.hardened:
+            print("hardened address: every transaction carries two signatures (ML-DSA and hash-based). "
+                  "Use --plain for a smaller, ordinary address.", file=sys.stderr)
         return
 
     c, ws = _load(d), _wallets(d)
