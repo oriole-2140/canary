@@ -53,7 +53,8 @@ def alarm_status(info: dict, ladder: str = "main", now: int | None = None, block
     rungs = []
     for r in LADDERS[ladder]:
         pub = r.public(chain_id)
-        row = {"id": r.id, "kind": KINDS[r.kind], "effect": r.effect or "calibration", "share_bp": r.share_bp}
+        row = {"id": r.id, "label": r.label, "kind": KINDS[r.kind], "effect": r.effect or "calibration",
+               "share_bp": r.share_bp}
         if r.kind == "ecc":
             row["bits"] = pub["bits"]
         elif "est" in pub:

@@ -75,3 +75,9 @@ def test_pace_reads_gaps_between_falls_and_how_close_the_ladder_has_come():
     assert p["trend"] == "growing"
     p = _main({"sis-58": {"height": 100}, "sis-74": {"height": 1100}, "sis-89": {"height": 2200}}, 3000)["pace"]
     assert p["trend"] == "steady"
+
+
+def test_rows_carry_a_readable_label():
+    s = _main({}, 1)
+    assert all(isinstance(r["label"], str) and len(r["label"]) > 5 for r in s["rungs"])
+    assert "secp256k1" in next(r for r in s["rungs"] if r["id"] == "ecc-256")["label"]
