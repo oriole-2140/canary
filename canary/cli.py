@@ -26,7 +26,7 @@ import sys
 import time
 
 from .ledger import COIN, Chain, TxError, make_claim, make_transfer, mode_for
-from .wallet import Wallet, is_address
+from .wallet import Wallet, WalletLocked, ask_passphrase, is_address, is_encrypted
 
 
 def _paths(d):
@@ -38,7 +38,7 @@ def _wallets(d):
     out = {}
     if os.path.isdir(wd):
         for f in sorted(os.listdir(wd)):
-            if f.endswith(".json"):
+            if f.endswith(".json") and not is_encrypted(os.path.join(wd, f)):    # encrypted ones are opened by path
                 out[f[:-5]] = Wallet.load(os.path.join(wd, f))
     return out
 
@@ -79,7 +79,13 @@ def _store(d, c):
 
 def _addr(d, who):
     ws = _wallets(d)
-    return ws[who].address if who in ws else _checked(who)
+    if who in ws:
+        return ws[who].address
+    f = os.path.join(_paths(d)[1], who + ".json")                        # an encrypted wallet shows its address without a passphrase
+    if re.fullmatch(r"[A-Za-z0-9_-]+", who) and os.path.isfile(f):
+        with open(f, encoding="utf-8") as fh:
+            return _checked(json.load(fh).get("address", ""))
+    return _checked(who)
 
 
 def _checked(a):
@@ -97,6 +103,9 @@ def main(argv=None):
     p = sub.add_parser("wallet"); p.add_argument("name")
     p.add_argument("--plain", action="store_true", help="an ordinary address (ML-DSA alone in the normal phase); the default is hardened")
     p.add_argument("--hardened", action="store_true", help="the default; kept for older scripts")
+    p.add_argument("--encrypt", action="store_true", help="protect the seed with a passphrase (asked twice, or CANARY_PASSPHRASE)")
+    p = sub.add_parser("encrypt", help="protect an existing wallet file's seed with a passphrase; the file is rewritten in place")
+    p.add_argument("file")
     sub.add_parser("balance")
     p = sub.add_parser("send"); p.add_argument("frm"); p.add_argument("to"); p.add_argument("amount", type=float); p.add_argument("--fee", type=int, default=10_000)
     sub.add_parser("produce")
@@ -273,11 +282,32 @@ def main(argv=None):
         return
     if a.cmd == "wallet":
         w = Wallet.create(a.name, not a.plain)
+        if a.encrypt:
+            try:
+                w.passphrase = ask_passphrase(confirm=True)
+            except WalletLocked as e:
+                sys.exit(str(e))
         _save_wallet(d, w, overwrite=False)
         print(a.name, w.address)
         if w.hardened:
             print("hardened address: every transaction carries two signatures (ML-DSA and hash-based). "
                   "Use --plain for a smaller, ordinary address.", file=sys.stderr)
+        return
+
+    if a.cmd == "encrypt":
+        try:
+            if is_encrypted(a.file):
+                sys.exit("that wallet is already encrypted")
+            w = Wallet.load(a.file)
+            w.passphrase = ask_passphrase(confirm=True)
+            w.save(a.file)
+            if Wallet.load(a.file, w.passphrase).address != w.address:      # read it back before trusting it
+                sys.exit("the encrypted file did not read back; keep your old copy")
+        except (WalletLocked, OSError, ValueError) as e:
+            sys.exit(f"not encrypted: {e}")
+        print(f"{a.file} is encrypted; the address {w.address} is unchanged.\n"
+              "Keep the passphrase: without it the seed cannot be recovered. Delete any old plaintext copy (a USB stick too).",
+              file=sys.stderr)
         return
 
     c, ws = _load(d), _wallets(d)

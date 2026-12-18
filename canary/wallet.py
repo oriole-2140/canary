@@ -10,9 +10,12 @@ outside the rescue phase, so a secret lattice breaker cannot move its coins with
 The address is a commitment to both keys, so the rescue key is present from the moment
 the address is created and the user has nothing extra to do.
 """
+import getpass
 import hashlib
+import hmac
 import json
 import os
+import sys
 
 from dilithium_py.ml_dsa import ML_DSA_44
 
@@ -48,9 +51,77 @@ def is_address(a) -> bool:
     return set(body + chk) <= _HEX and _check(body) == chk
 
 
+# ---------- optional passphrase protection of the seed (standard library only) ----------
+# scrypt turns the passphrase into two keys; the seed is XORed with an HMAC-SHA256 keystream and the whole
+# record is authenticated with HMAC-SHA256 (encrypt-then-MAC), so a wrong passphrase or a changed file is refused.
+KDF_N, KDF_R, KDF_P = 1 << 15, 8, 1
+PASS_ENV = "CANARY_PASSPHRASE"
+
+
+class WalletLocked(Exception):
+    pass
+
+
+def _keys(passphrase: str, salt: bytes, n=KDF_N, r=KDF_R, p=KDF_P):
+    k = hashlib.scrypt(passphrase.encode(), salt=salt, n=n, r=r, p=p, dklen=64, maxmem=256 * 1024 * 1024)
+    return k[:32], k[32:]
+
+
+def _stream(key: bytes, nonce: bytes, n: int) -> bytes:
+    out, i = b"", 0
+    while len(out) < n:
+        out += hmac.new(key, nonce + i.to_bytes(4, "big"), hashlib.sha256).digest()
+        i += 1
+    return out[:n]
+
+
+def seal_seed(seed: bytes, passphrase: str) -> dict:
+    salt, nonce = os.urandom(16), os.urandom(16)
+    ek, mk = _keys(passphrase, salt)
+    ct = bytes(a ^ b for a, b in zip(seed, _stream(ek, nonce, len(seed))))
+    tag = hmac.new(mk, b"canary/wallet|" + salt + nonce + ct, hashlib.sha256).digest()
+    return {"kdf": "scrypt", "n": KDF_N, "r": KDF_R, "p": KDF_P, "salt": salt.hex(), "nonce": nonce.hex(),
+            "ct": ct.hex(), "tag": tag.hex()}
+
+
+def open_seed(enc: dict, passphrase: str) -> bytes:
+    salt, nonce, ct, tag = (bytes.fromhex(enc[k]) for k in ("salt", "nonce", "ct", "tag"))
+    n, r, p = int(enc["n"]), int(enc["r"]), int(enc["p"])
+    if not (1 << 10 <= n <= 1 << 20 and 1 <= r <= 16 and 1 <= p <= 4):
+        raise WalletLocked("unreasonable key-derivation settings in the wallet file")
+    ek, mk = _keys(passphrase, salt, n, r, p)
+    if not hmac.compare_digest(hmac.new(mk, b"canary/wallet|" + salt + nonce + ct, hashlib.sha256).digest(), tag):
+        raise WalletLocked("wrong passphrase, or the wallet file was changed")
+    return bytes(a ^ b for a, b in zip(ct, _stream(ek, nonce, len(ct))))
+
+
+def ask_passphrase(confirm: bool = False) -> str:
+    """From CANARY_PASSPHRASE (for a service that starts by itself) or typed at the terminal."""
+    if os.environ.get(PASS_ENV):
+        return os.environ[PASS_ENV]
+    if not sys.stdin.isatty():
+        raise WalletLocked(f"this wallet is encrypted: set {PASS_ENV} or run from a terminal")
+    try:
+        pw = getpass.getpass("Wallet passphrase: ")
+        again = getpass.getpass("Again: ") if confirm else pw
+    except (EOFError, KeyboardInterrupt):                # no real terminal to type at
+        raise WalletLocked(f"this wallet is encrypted: set {PASS_ENV} or run from a terminal") from None
+    if again != pw:
+        raise WalletLocked("the two passphrases differ")
+    if not pw:
+        raise WalletLocked("an empty passphrase is not accepted")
+    return pw
+
+
+def is_encrypted(path: str) -> bool:
+    with open(path, encoding="utf-8") as f:
+        return "enc" in json.load(f)
+
+
 class Wallet:
     def __init__(self, seed: bytes, name: str = "", hardened: bool = False):
         self.seed, self.name, self.hardened = seed, name, hardened
+        self.passphrase = None            # set when the wallet file is encrypted: saves keep it encrypted
         self.version = V_HARDENED if hardened else V_PLAIN
         self.ml_pk, self.ml_sk = ML_DSA_44.key_derive(hashlib.sha256(b"ml|" + seed).digest())
         self.slh_sk, self.slh_pk = slh.derive(seed)
@@ -73,11 +144,23 @@ class Wallet:
         return slh.sign(self.slh_sk, msg).hex()
 
     def to_json(self) -> dict:
-        # Devnet only: stores the seed in plaintext. A production wallet must encrypt it.
-        return {"name": self.name, "seed": self.seed.hex(), "hardened": self.hardened, "address": self.address}
+        """Plaintext seed unless a passphrase was set (wallet.passphrase): then only the sealed seed is written."""
+        d = {"name": self.name, "hardened": self.hardened, "address": self.address}
+        if self.passphrase:
+            d["enc"] = seal_seed(self.seed, self.passphrase)
+        else:
+            d["seed"] = self.seed.hex()
+        return d
 
     @classmethod
-    def from_json(cls, d: dict):
+    def from_json(cls, d: dict, passphrase: str | None = None):
+        if "enc" in d:
+            passphrase = passphrase if passphrase is not None else ask_passphrase()
+            w = cls(open_seed(d["enc"], passphrase), d.get("name", ""), bool(d.get("hardened", False)))
+            if d.get("address") and d["address"] != w.address:
+                raise WalletLocked("the wallet file does not match its address")
+            w.passphrase = passphrase
+            return w
         return cls(bytes.fromhex(d["seed"]), d.get("name", ""), bool(d.get("hardened", False)))
 
     def save(self, path: str, overwrite: bool = True):
@@ -101,6 +184,6 @@ class Wallet:
             raise
 
     @classmethod
-    def load(cls, path: str):
+    def load(cls, path: str, passphrase: str | None = None):
         with open(path, encoding="utf-8") as f:
-            return cls.from_json(json.load(f))
+            return cls.from_json(json.load(f), passphrase)

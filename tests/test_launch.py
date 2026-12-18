@@ -497,3 +497,44 @@ def test_new_wallets_are_hardened_unless_plain_is_asked_for(tmp_path):
     assert make("b", "--plain")["hardened"] is False
     assert make("c", "--hardened")["hardened"] is True
     assert make("a2")["address"] != make("b2", "--plain")["address"]
+
+
+def test_an_encrypted_wallet_opens_only_with_its_passphrase_and_stays_encrypted(tmp_path, monkeypatch):
+    from canary.wallet import WalletLocked
+    p = str(tmp_path / "w.json")
+    w = Wallet.create("secret", True)
+    w.passphrase = "correct horse"
+    w.save(p)
+    raw = open(p, encoding="utf-8").read()
+    assert w.seed.hex() not in raw and '"seed"' not in raw and w.address in raw
+    assert Wallet.load(p, "correct horse").address == w.address
+    with pytest.raises(WalletLocked):
+        Wallet.load(p, "wrong")
+    d = json.loads(raw)
+    d["enc"]["ct"] = ("0" if d["enc"]["ct"][0] != "0" else "1") + d["enc"]["ct"][1:]
+    with pytest.raises(WalletLocked):
+        Wallet.from_json(d, "correct horse")                         # a changed file is refused
+    monkeypatch.setenv("CANARY_PASSPHRASE", "correct horse")
+    again = Wallet.load(p)                                           # a service reads it from the environment
+    again.save(p)                                                    # saving again must not write the seed in the clear
+    assert again.seed.hex() not in open(p, encoding="utf-8").read()
+    monkeypatch.delenv("CANARY_PASSPHRASE")
+    monkeypatch.setattr("sys.stdin", open(os.devnull))
+    with pytest.raises(WalletLocked):
+        Wallet.load(p)                                               # no passphrase and no terminal: refused, not guessed
+
+
+def test_cli_encrypts_an_existing_wallet_and_still_shows_its_address(tmp_path, monkeypatch):
+    monkeypatch.setenv("CANARY_PASSPHRASE", "pw for tests")
+    d = str(tmp_path / "dd")
+    assert cli(["--dir", d, "wallet", "plain1", "--encrypt"]) is None
+    f = os.path.join(d, "wallets", "plain1.json")
+    assert "enc" in json.load(open(f, encoding="utf-8"))
+    a = json.load(open(f, encoding="utf-8"))["address"]
+    assert cli(["--dir", d, "wallet", "open1"]) is None              # a plain one alongside it
+    g = os.path.join(d, "wallets", "open1.json")
+    before = Wallet.load(g).address
+    cli(["--dir", d, "encrypt", g])
+    assert json.load(open(g, encoding="utf-8")).get("seed") is None
+    assert Wallet.load(g).address == before
+    assert a.startswith("cnry1")

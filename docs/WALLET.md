@@ -46,3 +46,14 @@ not need to do anything now. Keep the wallet file: the rescue key lives in it.
 ## Not advice
 
 Nothing here is investment advice. Canary is not sold, and testnet CNRY is never converted into main-network coins.
+
+## Protecting the seed with a passphrase
+
+By default a wallet file holds the seed in plain text, readable only by you. For a wallet that holds real value, encrypt it:
+
+```
+python -m canary wallet NAME --encrypt      # a new wallet, passphrase asked twice
+python -m canary encrypt PATH/TO/wallet.json  # an existing wallet; the address does not change
+```
+
+The seed is sealed with a key derived from your passphrase (scrypt, 32 MB) and the file is authenticated, so a wrong passphrase or a changed file is refused. Commands ask for the passphrase when they need to sign. A service that starts by itself can read it from the `CANARY_PASSPHRASE` environment variable. **If you forget the passphrase the seed cannot be recovered**, and an old plaintext copy (a USB stick included) still holds the seed: delete it after encrypting. The sealing uses only the Python standard library and has not been reviewed by an outside cryptographer.
