@@ -54,8 +54,8 @@ def main():
             raise SystemExit(f"command failed: canary {' '.join(args)}\n{r.stdout}{r.stderr}")
         return r.stdout
 
-    def status(port):
-        out = canary("status", "--port", str(port), "--chain", CHAIN, "--json", check=False)
+    def status(port, addr=None):
+        out = canary("status", "--port", str(port), "--chain", CHAIN, "--json", *(["--address", addr] if addr else []), check=False)
         try:
             return json.loads(out)
         except ValueError:
@@ -105,12 +105,12 @@ def main():
         step("3 validator processes and a follower started from one genesis file; blocks committed", pv)
 
         canary("mine", miner, "--port", str(pf), "--chain", CHAIN, "--count", "40", d="miner")
-        wait(lambda: status(pv)["balances"].get(miner, 0) >= 110 * COIN, "mining rewards on the validators")
-        step(f"miner earned {status(pv)['balances'][miner] / COIN:,.2f} CNRY by sending work to the follower", pv)
+        wait(lambda: status(pv, miner)["balances"].get(miner, 0) >= 110 * COIN, "mining rewards on the validators")
+        step(f"miner earned {status(pv, miner)['balances'][miner] / COIN:,.2f} CNRY by sending work to the follower", pv)
 
         mw = os.path.join(base, "miner", "wallets", "miner.json")
         canary("tx", "send", newcomer, "105", "--wallet", mw, "--port", str(pf), "--chain", CHAIN, d="miner")
-        wait(lambda: status(pv)["balances"].get(newcomer, 0) == 105 * COIN, "transfer to the newcomer")
+        wait(lambda: status(pv, newcomer)["balances"].get(newcomer, 0) == 105 * COIN, "transfer to the newcomer")
         step("miner sent 105 CNRY to a newcomer from the command line", pv)
 
         nw = os.path.join(base, "miner", "wallets", "newcomer.json")

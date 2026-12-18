@@ -80,6 +80,7 @@ KNOWN = {"query", "status", "get_blocks", "blocks", "tx", "commit", "proposal", 
 TARGET_OUT = 8                     # outgoing links a node tries to keep
 HANDSHAKE_LINE = 64 * 1024          # a handshake line is a few KB; the big line limit applies only after it
 MAX_PENDING = 32                    # incoming connections still shaking hands, beyond MAX_IN
+QUERY_ADDRS = 50                  # most addresses one query may ask about
 MAX_IN, MAX_PER_HOST = 64, 16      # incoming links in total, and from one IP address
 BOOK_MAX, PEERS_MAX = 1000, 32     # address-book size; addresses in one peers reply
 SEED_RETRY, DROP_AFTER = 30.0, 5   # longest wait between tries of a seed; failures before forgetting an address
@@ -810,16 +811,22 @@ class Node:
         t = m.get("type")
         if t == "query":
             st = self.chain.state
-            self._send(src, {"type": "info", "height": st.height, "tip": st.tip, "phase": self.chain.phase(),
-                             "validators": dict(st.validators), "jailed": dict(st.jailed), "pot": st.pot,
-                             "balances": dict(st.balances), "nonces": dict(st.nonces), "rounds": self.rounds_used,
-                             "bonds": dict(st.bonds), "unbonding": list(st.unbonding),
-                             "peers": sorted({c.peer for c in self.conns}), "book": len(self.book),
-                             "banned": sorted(a for a in self.banned if self.is_banned(a)), "refused": self.refused,
-                             "stale": self.stale, "fork": self.fork, "difficulty": st.difficulty,
-                             "recent": list(st.recent), "work_n": self.chain.work_n, "mine_bp": self.chain.mine_bp,
-                             "claims": dict(st.claims), "ecc_alarm": self.chain.ecc_alarm(),
-                             "chain_id": self.chain_id})
+            asked = m.get("addresses")                       # per-address facts only for the addresses asked about
+            asked = [a for a in asked[:QUERY_ADDRS] if isinstance(a, str)] if isinstance(asked, list) else []
+            unb = [u for u in st.unbonding if u.get("addr") in asked]
+            info = {"type": "info", "height": st.height, "tip": st.tip, "phase": self.chain.phase(),
+                    "validators": dict(st.validators), "jailed": dict(st.jailed), "pot": st.pot,
+                    "balances": {a: st.bal(a) for a in asked}, "nonces": {a: st.nonces.get(a, 0) for a in asked},
+                    "bonds": {a: st.bonds[a] for a in asked if a in st.bonds}, "unbonding": unb,
+                    "rounds": self.rounds_used, "n_peers": len({c.peer for c in self.conns}), "book": len(self.book),
+                    "n_banned": sum(1 for a in self.banned if self.is_banned(a)), "refused": self.refused,
+                    "stale": self.stale, "fork": self.fork, "difficulty": st.difficulty,
+                    "recent": list(st.recent), "work_n": self.chain.work_n, "mine_bp": self.chain.mine_bp,
+                    "claims": dict(st.claims), "ecc_alarm": self.chain.ecc_alarm(), "chain_id": self.chain_id}
+            if _is_local(getattr(src, "ip", None)):          # who we are connected to is shown to the operator only
+                info["peers"] = sorted({c.peer for c in self.conns})
+                info["banned"] = sorted(a for a in self.banned if self.is_banned(a))
+            self._send(src, info)
             return
         if t == "get_peers":                                 # only addresses we reached ourselves
             good = [a for a, e in self.book.items() if e["ok"] and e["node"] != src.peer]

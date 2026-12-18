@@ -129,6 +129,8 @@ Only the clock is shortened (2-second blocks and an easy puzzle). It takes about
 
 ## 6. Alarm status
 
+A node answers a `query` with the chain summary (height, phase, validators, claimed rungs of the alarm ladder). Balances, nonces and bonds come back only for the addresses you list in `"addresses"` (at most 50), and the list of connected peers is shown only to a client on the same machine.
+
 A node answers a `query` with the claimed rungs of the alarm ladder. To publish the ladder's state as a JSON file
 (for a status page or your own monitoring), run this every minute from cron or a systemd timer:
 

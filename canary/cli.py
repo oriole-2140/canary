@@ -204,7 +204,7 @@ def main(argv=None):
         amount = int(round(float(a.args[-1]) * COIN))
         q = lambda m: asyncio.run(request(a.port, m, host=a.host, chain_id=a.chain, timeout=10))   # noqa: E731
         try:
-            info = q({"type": "query"})
+            info = q({"type": "query", "addresses": [w.address]})
         except (OSError, asyncio.TimeoutError) as e:
             sys.exit(f"no answer from {a.host}:{a.port} ({e.__class__.__name__})")
         nonce, mode = info["nonces"].get(w.address, 0), mode_for(info["phase"], w)
@@ -221,7 +221,8 @@ def main(argv=None):
         import asyncio
         from .net import request
         try:
-            info = asyncio.run(request(a.port, {"type": "query"}, host=a.host, chain_id=a.chain, timeout=10))
+            info = asyncio.run(request(a.port, {"type": "query", "addresses": [_checked(a.address)] if a.address else []},
+                                       host=a.host, chain_id=a.chain, timeout=10))
         except (OSError, asyncio.TimeoutError) as e:
             sys.exit(f"no answer from {a.host}:{a.port} ({e.__class__.__name__}); is the node running on {a.chain}?")
         if a.json:
@@ -230,13 +231,13 @@ def main(argv=None):
         vals = info.get("validators", {})
         print(f"{a.chain} at {a.host}:{a.port}  height {info['height']}  tip {info['tip'][:16]}...  phase {info['phase']}")
         print(f"validators {len(vals)} (power {sum(vals.values())})  jailed {len(info.get('jailed', {}))}  "
-              f"peers {len(info.get('peers', []))}  address book {info.get('book', 0)}  banned {len(info.get('banned', []))}")
+              f"peers {info.get("n_peers", len(info.get("peers", [])))}  address book {info.get('book', 0)}  banned {info.get("n_banned", len(info.get("banned", [])))}")
         print(f"work difficulty {info.get('difficulty')}  ladder vault {info.get('pot', 0) / COIN:,.2f} CNRY"
               + ("  STALE: needs a checkpoint" if info.get("stale") else "") + ("  FORK: checkpoint mismatch" if info.get("fork") else ""))
         for v, p in sorted(vals.items(), key=lambda x: -x[1]):
             print(f"  {v}  power {p}")
         if a.address:
-            x = _checked(a.address)
+            x = a.address
             unb = sum(u["amount"] for u in info.get("unbonding", []) if u["addr"] == x)
             print(f"{x}  balance {info['balances'].get(x, 0) / COIN:,.8f} CNRY  bonded "
                   f"{info.get('bonds', {}).get(x, 0) / COIN:,.8f}  unbonding {unb / COIN:,.8f}  nonce {info['nonces'].get(x, 0)}")

@@ -125,7 +125,7 @@ def test_network_commits_gossips_tx_survives_crash_and_resyncs(tmp_path):
             assert nodes[3].chain.state.height >= 1
             await nodes[3].start()
             await until(lambda: nodes[3].chain.state.height >= nodes[0].chain.state.height - 1 >= h + 3)
-            st = await request(ports[0], {"type": "query"})
+            st = await request(ports[0], {"type": "query", "addresses": [bob.address]})
             assert st["balances"][bob.address] == 5 * COIN
             await until(lambda: len({n.chain.blocks[h + 2]["hash"] for n in nodes}) == 1)
         finally:
@@ -714,3 +714,26 @@ def test_a_checkpoint_download_comes_from_one_peer_so_others_cannot_splice_block
     node.conns = {b}                                                    # the source left: start again
     node._sync_blocks([{"height": 0}], b)
     assert [x["height"] for x in node.sync_buf] == [0] and node.sync_src is b
+
+
+def test_query_answers_only_about_the_addresses_asked_and_hides_peers_from_strangers():
+    g = devnet_genesis(4, trust_period=TRUST)
+    node = Node(devnet_wallet(0), g, 40201, [], T)
+    sent = []
+
+    class Src:
+        def __init__(self, ip):
+            self.ip, self.peer = ip, "cnry1x"
+
+    node._send = lambda link, m: sent.append(m)
+    me, other = devnet_wallet(1).address, devnet_wallet(2).address
+    node._handle({"type": "query"}, Src("8.8.4.4"))
+    a = sent.pop()
+    assert a["balances"] == {} and a["nonces"] == {} and a["bonds"] == {} and a["unbonding"] == []
+    assert "peers" not in a and "banned" not in a and "n_peers" in a      # a stranger sees counts only
+    node._handle({"type": "query", "addresses": [me, 7, None] + [other] * 100}, Src("8.8.4.4"))
+    a = sent.pop()
+    assert set(a["balances"]) == {me, other} and a["nonces"][me] == 0      # only what was asked, junk ignored
+    node._handle({"type": "query", "addresses": "everything"}, Src("127.0.0.1"))
+    a = sent.pop()
+    assert a["balances"] == {} and "peers" in a                            # the operator on this machine sees peers

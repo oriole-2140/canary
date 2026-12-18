@@ -355,7 +355,7 @@ def test_launch_from_a_genesis_file_with_the_cli(tmp_path):
     async def main():
         async def q(port):
             try:
-                return await request(port, {"type": "query"}, chain_id="canary-test", timeout=3)
+                return await request(port, {"type": "query", "addresses": [miner]}, chain_id="canary-test", timeout=3)
             except (OSError, asyncio.TimeoutError):
                 return None
         info = {}

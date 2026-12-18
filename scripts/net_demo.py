@@ -48,9 +48,12 @@ def spawn(i, base, checkpoint=None, extra=()):
                             + (["--checkpoint", checkpoint] if checkpoint else []) + list(extra), cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env)
 
 
+WATCH = [devnet_user(n).address for n in ("alice", "bob")] + [devnet_wallet(i).address for i in range(5)]
+
+
 async def status(port):
     try:
-        return await request(port, {"type": "query"}, timeout=20)
+        return await request(port, {"type": "query", "addresses": WATCH}, timeout=20)
     except (OSError, asyncio.TimeoutError, ValueError):
         return None
 
