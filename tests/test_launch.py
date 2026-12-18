@@ -538,3 +538,28 @@ def test_cli_encrypts_an_existing_wallet_and_still_shows_its_address(tmp_path, m
     assert json.load(open(g, encoding="utf-8")).get("seed") is None
     assert Wallet.load(g).address == before
     assert a.startswith("cnry1")
+
+
+def test_the_miner_survives_a_node_that_does_not_answer_for_a_while(monkeypatch):
+    import canary.launch as L
+    import canary.net as N
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    g = launch_genesis("canary-test", [A], 0, "btc:x", network="testnet", params={"difficulty": 1, "work_n": 16})
+    c = Chain(g)
+    sent, calls = [], {"n": 0}
+
+    async def fake(port, msg, host="x", chain_id="", **kw):
+        calls["n"] += 1
+        if calls["n"] <= 3:
+            raise OSError("busy")                                   # the node is restarting
+        if msg["type"] == "query":
+            return {"mine_bp": c.mine_bp, "recent": list(c.state.recent), "difficulty": c.state.difficulty, "work_n": c.work_n}
+        sent.append(msg)
+    monkeypatch.setattr(N, "request", fake)
+    logs = []
+    L.mine_loop("x", 1, A, "canary-test", count=1, log=logs.append)
+    assert len(sent) == 1 and any("retrying" in x for x in logs)
+    calls["n"] = -10**9                                             # a node that never answers ends the run with a clear message
+    monkeypatch.setattr(N, "request", lambda *a, **k: (_ for _ in ()).throw(OSError("down")))
+    with pytest.raises(SystemExit, match="giving up"):
+        L.mine_loop("x", 1, A, "canary-test", count=1, log=lambda *_: None)

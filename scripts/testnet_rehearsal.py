@@ -49,7 +49,7 @@ def main():
 
     def canary(*args, d="ops", check=True):
         r = subprocess.run([PY, "-m", "canary", "--dir", os.path.join(base, d), *args], cwd=ROOT, env=ENV,
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
         if check and r.returncode:
             raise SystemExit(f"command failed: canary {' '.join(args)}\n{r.stdout}{r.stderr}")
         return r.stdout

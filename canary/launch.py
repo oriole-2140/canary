@@ -116,17 +116,32 @@ def mine_loop(host: str, port: int, to: str, chain_id: str, count: int = 0, batc
     Runs until `count` solutions have been sent (0: forever)."""
     import asyncio
     import os
+    import time
 
     from .net import request
+    from .p2p import HandshakeError
 
-    found, nonce = 0, int.from_bytes(os.urandom(6), "big")
-    while not count or found < count:
-        info = asyncio.run(request(port, {"type": "query"}, host=host, chain_id=chain_id))
-        if not info or not info.get("mine_bp"):
-            raise SystemExit("this node's chain has no mining")
-        tx = solve(chain_id, info["recent"][-1], to, info["difficulty"], info["work_n"], nonce, batch)
-        nonce += batch
-        if tx:
-            asyncio.run(request(port, {"type": "tx", "tx": tx}, host=host, chain_id=chain_id))
-            found += 1
-            log(f"solution {found} on {tx['prev'][:12]}... (difficulty {info['difficulty']}, nonce {tx['nonce']})")
+    found, nonce, fails = 0, int.from_bytes(os.urandom(6), "big"), 0
+    loop = asyncio.new_event_loop()          # one loop for the whole run: a new one per request can fail on a busy machine
+    call = lambda m: loop.run_until_complete(request(port, m, host=host, chain_id=chain_id))   # noqa: E731
+    try:
+        while not count or found < count:
+            try:
+                info = call({"type": "query"})
+                if not info or not info.get("mine_bp"):
+                    raise SystemExit("this node's chain has no mining")
+                tx = solve(chain_id, info["recent"][-1], to, info["difficulty"], info["work_n"], nonce, batch)
+                nonce += batch
+                if tx:
+                    call({"type": "tx", "tx": tx})
+                    found += 1
+                    log(f"solution {found} on {tx['prev'][:12]}... (difficulty {info['difficulty']}, nonce {tx['nonce']})")
+                fails = 0
+            except (OSError, asyncio.TimeoutError, HandshakeError) as e:     # the node is busy, restarting or briefly unreachable
+                fails += 1
+                if fails >= 30:
+                    raise SystemExit(f"giving up: no answer from {host}:{port} ({e.__class__.__name__})")
+                log(f"no answer from the node ({e.__class__.__name__}); retrying")
+                time.sleep(min(2.0 * fails, 20.0))
+    finally:
+        loop.close()
