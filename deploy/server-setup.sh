@@ -98,6 +98,17 @@ ExecStart=/opt/canary/.venv/bin/python scripts/alarm_status.py --port $PORT --ch
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictNamespaces=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0077
+PrivateDevices=true
 PrivateTmp=true
 ReadWritePaths=/var/www/canary/alarm
 UNIT
