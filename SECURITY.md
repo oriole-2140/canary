@@ -13,4 +13,4 @@ A rung is a public bounty, not a vulnerability. If you can solve one, claim it o
 ## Author messages
 
 Statements from the author are valid only if signed by the key behind address
-`cnry1bd3ca0277a561f410d967f885c839f42bb3ec26e`. Check with `python scripts/author.py verify`.
+`cnry1bd3ca0277a561f410d967f885c839f42bb3ec26e884280ae7a82a152089d25efb2a80d91`. Check with `python scripts/author.py verify`.

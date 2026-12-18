@@ -26,7 +26,7 @@ import sys
 import time
 
 from .ledger import COIN, Chain, TxError, make_claim, make_transfer, mode_for
-from .wallet import Wallet
+from .wallet import Wallet, is_address
 
 
 def _paths(d):
@@ -79,7 +79,14 @@ def _store(d, c):
 
 def _addr(d, who):
     ws = _wallets(d)
-    return ws[who].address if who in ws else who
+    return ws[who].address if who in ws else _checked(who)
+
+
+def _checked(a):
+    """An address typed by a person: refused with a plain message if a character is wrong, before any coins move."""
+    if not is_address(a):
+        sys.exit(f"not a valid Canary address (a typo?): {a}\nAn address is 'cnry1' followed by 72 characters; the last 8 are a checksum.")
+    return a
 
 
 def main(argv=None):
@@ -202,7 +209,7 @@ def main(argv=None):
             sys.exit(f"no answer from {a.host}:{a.port} ({e.__class__.__name__})")
         nonce, mode = info["nonces"].get(w.address, 0), mode_for(info["phase"], w)
         if a.kind == "send":
-            tx = make_transfer(a.chain, w, a.args[0], amount, a.fee, nonce, mode)
+            tx = make_transfer(a.chain, w, _checked(a.args[0]), amount, a.fee, nonce, mode)
         else:
             tx = make_stake(a.chain, w, a.kind, amount, a.fee, nonce, mode)
         w.save(a.wallet)
@@ -229,7 +236,7 @@ def main(argv=None):
         for v, p in sorted(vals.items(), key=lambda x: -x[1]):
             print(f"  {v}  power {p}")
         if a.address:
-            x = a.address
+            x = _checked(a.address)
             unb = sum(u["amount"] for u in info.get("unbonding", []) if u["addr"] == x)
             print(f"{x}  balance {info['balances'].get(x, 0) / COIN:,.8f} CNRY  bonded "
                   f"{info.get('bonds', {}).get(x, 0) / COIN:,.8f}  unbonding {unb / COIN:,.8f}  nonce {info['nonces'].get(x, 0)}")

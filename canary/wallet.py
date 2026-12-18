@@ -25,9 +25,27 @@ V_PLAIN, V_HARDENED = 1, 2
 VERSIONS = (V_PLAIN, V_HARDENED)
 
 
+ADDR_BODY = 64        # hex characters: a 256-bit hash of the keys
+ADDR_CHECK = 8        # hex characters of checksum, so a mistyped address is refused instead of burning coins
+ADDR_LEN = len(ADDR_PREFIX) + ADDR_BODY + ADDR_CHECK
+_HEX = set("0123456789abcdef")
+
+
+def _check(body: str) -> str:
+    return hashlib.sha256(b"canary/addr-check|" + body.encode()).hexdigest()[:ADDR_CHECK]
+
+
 def address_of(ml_pk: bytes, slh_pk: bytes, version: int = 1) -> str:
-    h = hashlib.sha256(b"canary/addr|" + bytes([version]) + hashlib.sha256(ml_pk).digest() + slh_pk).hexdigest()
-    return ADDR_PREFIX + h[:40]
+    body = hashlib.sha256(b"canary/addr|" + bytes([version]) + hashlib.sha256(ml_pk).digest() + slh_pk).hexdigest()
+    return ADDR_PREFIX + body + _check(body)
+
+
+def is_address(a) -> bool:
+    """A well-formed Canary address whose checksum matches: 'cnry1', 64 hex characters, 8 checksum characters."""
+    if not isinstance(a, str) or len(a) != ADDR_LEN or not a.startswith(ADDR_PREFIX):
+        return False
+    body, chk = a[len(ADDR_PREFIX):-ADDR_CHECK], a[-ADDR_CHECK:]
+    return set(body + chk) <= _HEX and _check(body) == chk
 
 
 class Wallet:

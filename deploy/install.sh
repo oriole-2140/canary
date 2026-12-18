@@ -33,7 +33,7 @@ done
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
 [[ "$PORT" =~ ^[0-9]+$ && "$CPU" =~ ^[0-9]+$ ]] || { echo "--port and --cpu must be numbers" >&2; exit 2; }
 [[ "$NAME" =~ ^[a-z0-9-]+$ ]] || { echo "--name may only use a-z, 0-9 and -" >&2; exit 2; }
-[[ -z "$MINE" || "$MINE" =~ ^cnry1?[0-9a-f]{40}$ ]] || { echo "--mine must be a Canary address" >&2; exit 2; }
+[[ -z "$MINE" || "$MINE" =~ ^cnry1[0-9a-f]{72}$ ]] || { echo "--mine must be a Canary address" >&2; exit 2; }
 [[ -z "$SEEDS" || "$SEEDS" =~ ^[A-Za-z0-9.:,-]+$ ]] || { echo "--seeds must be HOST:PORT,HOST:PORT" >&2; exit 2; }
 [ -f "$GENESIS" ] || { echo "--genesis FILE is required" >&2; exit 1; }
 [ -f "$SOURCE/canary/__main__.py" ] || { echo "Canary code not found in $SOURCE (use --source)" >&2; exit 1; }
@@ -54,6 +54,7 @@ fi
 [ -x "$APP/.venv/bin/python" ] || python3 -m venv "$APP/.venv"
 "$APP/.venv/bin/pip" install -q -r "$APP/requirements.txt"
 PY="$APP/.venv/bin/python"
+[ -z "$MINE" ] || (cd "$APP" && "$PY" -c 'import sys; from canary.wallet import is_address; sys.exit(0 if is_address(sys.argv[1]) else 1)' "$MINE") || { echo "--mine: the checksum does not match, check the address for a typo" >&2; exit 2; }
 
 echo "== genesis and wallet in $DATA"
 mkdir -p "$DATA/wallets"; chown -R canary:canary "$DATA"

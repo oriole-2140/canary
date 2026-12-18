@@ -670,3 +670,31 @@ def test_a_block_may_not_hold_more_than_the_transaction_limit(monkeypatch):
     big["txs"] = [_commit(100 + i) for i in range(4)]
     with pytest.raises(TxError, match="too many"):
         ch.execute(big)
+
+
+# ---------- 256-bit addresses with a checksum ----------
+def test_addresses_are_256_bits_with_a_checksum_that_catches_typos():
+    from canary.wallet import ADDR_LEN, is_address
+    a = Wallet.create("x", True).address
+    assert len(a) == ADDR_LEN == 77 and a.startswith("cnry1") and is_address(a)
+    flip = lambda s, i: s[:i] + ("0" if s[i] != "0" else "1") + s[i + 1:]  # noqa: E731
+    assert not any(is_address(flip(a, i)) for i in range(5, len(a)))        # any single wrong character is caught
+    assert not is_address(a[:-1]) and not is_address(a + "0") and not is_address(a.upper())
+    assert not is_address("cnry1" + "0" * 72) and not is_address(None) and not is_address(12)
+    swapped = a[:10] + a[11] + a[10] + a[12:]                                # two neighbours swapped
+    assert swapped == a or not is_address(swapped)
+
+
+def test_a_transfer_to_a_mistyped_address_is_refused_not_burned():
+    val, alice, bob = W("val"), W("alice"), W("bob")
+    c = Chain({"chain_id": "t", "time": 0, "ladder": "toy", "alloc": {alice.address: 50 * COIN}, "pot": 0,
+               "validators": [{"address": val.address}]})
+    typo = bob.address[:-1] + ("0" if bob.address[-1] != "0" else "1")
+    with pytest.raises(TxError, match="malformed recipient"):
+        c.add_tx(make_transfer("t", alice, typo, 5 * COIN, 10_000, 0))
+    c.add_tx(make_transfer("t", alice, bob.address, 5 * COIN, 10_000, 0))
+    assert Chain({"chain_id": "t", "time": 0, "ladder": "toy", "alloc": {}, "pot": 0,
+                  "validators": [{"address": val.address}]}).state.bal(bob.address) == 0
+    with pytest.raises(ValueError):                                          # a genesis cannot pay a malformed address
+        Chain({"chain_id": "t", "time": 0, "ladder": "toy", "alloc": {"cnry1abc": 1}, "pot": 0,
+               "validators": [{"address": val.address}]})

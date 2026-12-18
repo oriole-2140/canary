@@ -7,7 +7,7 @@ future main network, so practise them now.
 
 `python -m canary --dir ~/canary wallet NAME` creates `NAME.json` in `~/canary/wallets/`. The file holds
 **two private keys**: an ML-DSA key that signs everyday transactions, and an SLH-DSA rescue key. The address
-(`cnry1...`) is derived from their public halves and is safe to share.
+(`cnry1` followed by 72 characters, the last 8 of which are a checksum) is derived from their public halves and is safe to share. If you mistype an address, the wallet and the ledger refuse it instead of sending coins into the void.
 
 A new wallet is **hardened** by default: its address commits to the rule "every transaction carries both
 signatures" (ML-DSA and the hash-based rescue key), in every phase except rescue. If one of the two schemes

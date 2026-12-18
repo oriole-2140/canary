@@ -21,7 +21,7 @@ from dilithium_py.ml_dsa import ML_DSA_44
 
 from . import slh
 from .ladder import MAIN_LADDER, TOY_LADDER
-from .wallet import ADDR_PREFIX, V_HARDENED, VERSIONS, address_of
+from .wallet import V_HARDENED, VERSIONS, address_of, is_address
 
 COIN = 10 ** 8                      # 1 CNRY = 10^8 base units
 MAX_SUPPLY = 100_000_000 * COIN
@@ -167,11 +167,13 @@ class Chain:
     def _genesis_state(self) -> State:
         st = State()
         for a, v in self.genesis.get("alloc", {}).items():
+            if not is_address(a):
+                raise ValueError("bad address in genesis allocation")
             st.balances[a] = st.bal(a) + _int(v, "alloc")
         st.pot = _int(self.genesis.get("pot", 0), "pot")
         for v in self.genesis["validators"]:
             power = _int(v.get("power", 1), "power")
-            if power <= 0 or not str(v.get("address", "")).startswith(ADDR_PREFIX):
+            if power <= 0 or not is_address(v.get("address")):
                 raise ValueError("bad validator entry")
             st.validators[v["address"]] = power
             st.bonds[v["address"]] = _int(v.get("stake", 0), "stake")
@@ -249,7 +251,7 @@ class Chain:
     def _transfer(self, st: State, tx: dict):
         fr, to = tx.get("from"), tx.get("to")
         amount, fee = _int(tx.get("amount"), "amount"), _int(tx.get("fee"), "fee")
-        if not (isinstance(to, str) and to.startswith(ADDR_PREFIX) and len(to) == len(ADDR_PREFIX) + 40):
+        if not is_address(to):
             raise TxError("malformed recipient address")
         if amount <= 0 or fee < self.min_fee:
             raise TxError("amount or fee too small")
@@ -307,7 +309,7 @@ class Chain:
         if not self.mine_bp:
             raise TxError("this chain has no mining")
         to, prev, nonce = tx.get("to"), tx.get("prev"), tx.get("nonce")
-        if not (isinstance(to, str) and to.startswith(ADDR_PREFIX) and len(to) == len(ADDR_PREFIX) + 40):
+        if not is_address(to):
             raise TxError("malformed recipient address")
         if not isinstance(nonce, int) or isinstance(nonce, bool) or not 0 <= nonce < 1 << 63:
             raise TxError("malformed nonce")
@@ -465,7 +467,7 @@ class Chain:
         if held is not None and not held.get("pending"):
             raise TxError("rung already broken")
         to, salt, proof = tx.get("to"), tx.get("salt"), tx.get("proof")
-        if not (isinstance(to, str) and to.startswith(ADDR_PREFIX)) or not isinstance(salt, str):
+        if not is_address(to) or not isinstance(salt, str):
             raise TxError("malformed reveal")
         c = commit_of(rung.id, proof, to, salt)
         h = st.commits.get(c)

@@ -11,9 +11,9 @@ from canary.cli import main as cli  # noqa: E402
 from canary.launch import MAIN_PARAMS, VAULT_SHARE, launch_genesis, reward_at, schedule, solve  # noqa: E402
 from canary.ledger import COIN, MAX_SUPPLY, Chain, TxError, canon, make_vote, sha  # noqa: E402
 from canary.net import devnet_wallet  # noqa: E402
-from canary.wallet import ADDR_PREFIX  # noqa: E402
+from canary.wallet import Wallet  # noqa: E402
 
-A, B = ADDR_PREFIX + "a" * 40, ADDR_PREFIX + "b" * 40
+A, B = (Wallet(bytes([i]) * 32, n).address for i, n in ((1, "a"), (2, "b")))
 
 
 def toy(**params):

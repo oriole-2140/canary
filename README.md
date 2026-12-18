@@ -2,7 +2,7 @@
 
 A **devnet prototype** of a ledger that measures progress in quantum and lattice attacks through public bounty vaults inside the ledger (the *alarm ladder*), and switches its signature rules from normal to alert to rescue based on that record. Every address commits to a hash-based rescue key from the start, so owners can recover their coins in any phase without freezes or deadlines.
 
-Author: ORIOLE-2140 — identified only by the signing key `cnry1 bd3c a027 7a56 1f41 0d96 7f88 5c83 9f42 bb3e c26e`.
+Author: ORIOLE-2140 — identified only by the signing key `cnry1 bd3c a027 7a56 1f41 0d96 7f88 5c83 9f42 bb3e c26e 8842 80ae 7a82 a152 089d 25ef b2a8 0d91`.
 
 ## Status
 

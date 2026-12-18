@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
 done
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
 [[ "$PORT" =~ ^[0-9]+$ && "$CPU" =~ ^[0-9]+$ ]] || { echo "--port and --cpu must be numbers" >&2; exit 2; }
-[[ -z "$MINE" || "$MINE" =~ ^cnry1?[0-9a-f]{40}$ ]] || { echo "--mine must be a Canary address" >&2; exit 2; }
+[[ -z "$MINE" || "$MINE" =~ ^cnry1[0-9a-f]{72}$ ]] || { echo "--mine must be a Canary address" >&2; exit 2; }
 [[ -z "$SEEDS" || "$SEEDS" =~ ^[A-Za-z0-9.:,-]+$ ]] || { echo "--seeds must be HOST:PORT,HOST:PORT" >&2; exit 2; }
 [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "--domain looks wrong" >&2; exit 2; }
 [ -n "$DOMAIN" ] || { echo "--domain is required" >&2; exit 1; }
