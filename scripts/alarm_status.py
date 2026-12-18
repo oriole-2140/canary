@@ -23,12 +23,13 @@ def main():
     p.add_argument("--port", type=int, default=26656)
     p.add_argument("--chain", default="canary-testnet-1")
     p.add_argument("--ladder", default="main", choices=["main", "toy"])
+    p.add_argument("--block-seconds", type=int, default=60, help="seconds per block, to show gaps as time")
     p.add_argument("--out", help="file to write (default: print)")
     a = p.parse_args()
     info = asyncio.run(request(a.port, {"type": "query"}, host=a.host, chain_id=a.chain))
     if not info or "claims" not in info:
         sys.exit("the node did not return an alarm-capable reply (is it running, and is it this version?)")
-    doc = json.dumps(alarm_status(info, a.ladder), indent=1)
+    doc = json.dumps(alarm_status(info, a.ladder, block_seconds=a.block_seconds), indent=1)
     if not a.out:
         print(doc)
         return

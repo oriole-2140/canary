@@ -52,3 +52,26 @@ def test_alarm_status_of_the_main_ladder_lists_every_rung_with_its_estimated_cos
     assert next(r for r in s["rungs"] if r["id"] == "ecc-256")["bits"] == 256
     lat = next(r for r in s["rungs"] if r["id"] == "sis-98")
     assert 97 < lat["cost_log2"] < 99 and lat["kind"] == "lattice" and lat["effect"] == "alert"
+
+
+def _main(claims, height):
+    return alarm_status({"chain_id": "canary-testnet-1", "height": height, "phase": "alert", "claims": claims}, "main", now=0)
+
+
+def test_pace_reads_gaps_between_falls_and_how_close_the_ladder_has_come():
+    p = _main({}, 50)["pace"]
+    assert p["falls"] == 0 and p["trend"] == "none" and p["blocks_since_last_fall"] is None and p["gaps_blocks"] == []
+    assert p["closest_fall_bits"] is None and 16 <= p["buffer_bits"] < 17 and p["lattice_rungs_holding"] == 10
+
+    p = _main({"sis-58": {"height": 100}}, 400)["pace"]                    # one fall: no gap, no trend yet
+    assert p["trend"] == "too_few" and p["blocks_since_last_fall"] == 300 and p["closest_fall_rung"] == "sis-58"
+
+    p = _main({"sis-58": {"height": 100}, "sis-74": {"height": 9000}, "sis-89": {"height": 12000}}, 20000)["pace"]
+    assert p["gaps_blocks"] == [8900, 3000] and p["trend"] == "shrinking" and p["last_fall_height"] == 12000
+    assert p["closest_fall_rung"] == "sis-89" and 31 < p["closest_fall_bits"] < 33
+    assert p["next_rung"] == "msis-74" or p["next_rung_bits"] > p["closest_fall_bits"]   # the easiest one left is farther down
+
+    p = _main({"sis-58": {"height": 100}, "sis-74": {"height": 200}, "sis-89": {"height": 5200}}, 6000)["pace"]
+    assert p["trend"] == "growing"
+    p = _main({"sis-58": {"height": 100}, "sis-74": {"height": 1100}, "sis-89": {"height": 2200}}, 3000)["pace"]
+    assert p["trend"] == "steady"

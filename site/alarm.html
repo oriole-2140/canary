@@ -40,8 +40,13 @@
 .al-rung.gone:before{background:repeating-linear-gradient(90deg,var(--alarm) 0 38%,transparent 38% 62%,var(--alarm) 62% 100%)}
 .al-rung.gone .al-chip{background:#fbe1dc;color:#9c2412}
 .al-rung.gone .al-bar i{background:var(--alarm)}
-.al-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px;margin:26px 0 0}
-@media(max-width:760px){.al-hero .wrap,.al-ladders{grid-template-columns:minmax(0,1fr)}}
+.al-pace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.al-pace div{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
+.al-pace h3{font-size:13px;font-weight:700;color:var(--soft);margin:0 0 4px;letter-spacing:.02em}
+.al-pace b{display:block;font-size:clamp(20px,2.4vw,26px);line-height:1.15;font-weight:800}
+.al-pace p{margin:4px 0 0;font-size:13.5px;color:var(--soft)}
+.al-pace .hot b{color:var(--alarm)}
+@media(max-width:760px){.al-hero .wrap,.al-ladders,.al-pace{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.al-bar i{transition:width .4s}}
 </style>
 </head>
@@ -67,9 +72,10 @@
   <button class="al-btn" id="ex" aria-pressed="false" hidden>Preview a fallen ladder</button>
   <span class="mono" id="meta"></span>
  </div>
+ <div class="al-pace" id="pace" aria-label="How fast the ladder is falling"></div>
  <div class="al-ladders" id="ladders"></div>
  <noscript><p class="note">This page needs JavaScript to read <a href="alarm/status.json">alarm/status.json</a>. The same data is in that file.</p></noscript>
- <p class="note" style="margin-top:16px">Each bar is a rung's estimated cost to attack, in bits of work (a curve of n bits costs about n/2 bits; a lattice rung is calibrated by our estimator, not measured). A longer bar is harder. Curve rungs measure quantum capability and raise an outside alarm. Lattice rungs measure attacks on lattice assumptions: one fallen alert or rescue rung moves Canary to alert, and rescue follows once two rescue rungs have fallen and a waiting period has passed. See the <a href="whitepaper.html">whitepaper</a>, Section 5.</p>
+ <p class="note" style="margin-top:16px">Each bar is a rung's estimated cost to attack, in bits of work (a curve of n bits costs about n/2 bits; a lattice rung is calibrated by our estimator, not measured). A longer bar is harder. The pace cards matter more than any single rung: the time between falls, and how few bits remain between the last fallen rung and ML-DSA-44, show whether the field is speeding up. They read the chain only; a short gap is a warning, not proof of an attacker. A sudden jump that breaks everything at once would not show a trend. Curve rungs measure quantum capability and raise an outside alarm. Lattice rungs measure attacks on lattice assumptions: one fallen alert or rescue rung moves Canary to alert, and rescue follows once two rescue rungs have fallen and a waiting period has passed. See the <a href="whitepaper.html">whitepaper</a>, Section 5.</p>
  <p class="note">Raw data: <a href="alarm/status.json">alarm/status.json</a>, rewritten about once a minute from a running node. If the node stops answering this page says so; it never shows an invented state.</p>
 </div></section>
 
@@ -89,6 +95,26 @@ function view(d){
  var ph=phaseOf(rungs),fell=rungs.filter(function(r){return r.state=="fallen"});
  return Object.assign({},d,{rungs:rungs,phase:ph,fallen:fell.map(function(r){return r.id}),ecc_alarm:fell.some(function(r){return r.effect=="ecc_alarm"})});
 }
+function dur(blocks,secs){var m=blocks*secs/60,h=m/60,d=h/24;
+ return m<90?Math.round(m)+" min":h<48?Math.round(h)+" h":d<60?(Math.round(d*10)/10)+" days":Math.round(d/30)+" months"}
+function pace(d){     // same rules as canary/alarm.py: the gaps between falls, and how close the ladder has come to ML-DSA-44
+ var secs=(d.pace&&d.pace.block_seconds)||60,falls=d.rungs.filter(function(r){return r.state=="fallen"}).map(function(r){return[r.fallen_at_height,r.id]}).sort(function(a,b){return a[0]-b[0]}),
+  hs=falls.map(function(f){return f[0]}),gaps=hs.slice(1).map(function(h,i){return h-hs[i]}),
+  lat=d.rungs.filter(function(r){return r.margin_below_mldsa44!=null}),hold=lat.filter(function(r){return r.state=="holding"}),gone=lat.filter(function(r){return r.state=="fallen"}),
+  by=function(a,f){return a.slice().sort(f)[0]},tr="none";
+ if(hs.length&&gaps.length<2)tr="too_few";
+ else if(gaps.length>=2){var a=gaps[gaps.length-1],b=gaps[gaps.length-2];tr=a*2<=b?"shrinking":a>=b*2?"growing":"steady"}
+ return{secs:secs,falls:hs.length,since:hs.length?d.height-hs[hs.length-1]:null,gaps:gaps,trend:tr,
+  near:by(gone,function(a,b){return a.margin_below_mldsa44-b.margin_below_mldsa44}),nxt:by(hold,function(a,b){return b.margin_below_mldsa44-a.margin_below_mldsa44}),last:by(hold,function(a,b){return a.margin_below_mldsa44-b.margin_below_mldsa44})}
+}
+function paceHtml(d){
+ var p=pace(d),T={none:"Nothing has fallen yet, so there is no pace to read.",too_few:"One gap is not a trend. A pace needs at least three falls.",shrinking:"Gaps are getting shorter: the field is moving faster.",growing:"Gaps are getting longer.",steady:"Gaps are about the same."};
+ var c1=p.falls?'<b>'+dur(p.since,p.secs)+'</b><p>'+p.since.toLocaleString("en-US")+' blocks since the last rung fell</p>':'<b>No falls</b><p>Every rung is holding</p>';
+ var c2=p.gaps.length?'<b>'+p.gaps.map(function(g){return dur(g,p.secs)}).join(" → ")+'</b><p>'+T[p.trend]+'</p>':'<b>—</b><p>'+T[p.trend]+'</p>';
+ var c3=p.near?'<b>'+Math.round(p.near.margin_below_mldsa44)+' bits</b><p>Closest fall to ML-DSA-44 ('+esc(p.near.id)+'). '+(p.nxt?'Next rung up: '+esc(p.nxt.id)+', '+Math.round(p.nxt.margin_below_mldsa44)+' bits.':'No lattice rung is left.')+'</p>':
+  '<b>'+(p.last?Math.round(p.last.margin_below_mldsa44):"—")+' bits</b><p>Nearest rung to ML-DSA-44 is still holding'+(p.last?' ('+esc(p.last.id)+')':'')+'.</p>';
+ return'<div><h3>Since the last fall</h3>'+c1+'</div><div class="'+(p.trend=="shrinking"?"hot":"")+'"><h3>Gaps between falls</h3>'+c2+'</div><div><h3>Margin left</h3>'+c3+'</div>';
+}
 function fx(r){return r.effect=="ecc_alarm"?"outside alarm":r.effect=="alert"?"moves to alert":r.effect=="rescue"?"moves to rescue":"calibration"}
 function bits(r){return r.kind=="curve"?r.bits/2:r.cost_log2}
 function render(){
@@ -102,6 +128,7 @@ function render(){
  $("meta").textContent="updated "+d.updated.replace("T"," ").replace("Z"," UTC");
  $("warn").innerHTML=ex?'<p class="al-warn"><b>Example.</b> This preview marks three rungs as fallen to show what that looks like. It is not the chain.</p>':
   age>STALE_MIN?'<p class="al-warn"><b>This status is '+Math.round(age)+' minutes old.</b> The node may have stopped answering. Treat it as unknown until it updates.</p>':"";
+ $("pace").innerHTML=paceHtml(d);
  var G=[["Curve ladder","Measures quantum capability",function(r){return r.kind=="curve"}],["Lattice ladder","Measures attacks on lattices, including the ML-DSA ring",function(r){return r.kind!="curve"}]];
  $("ladders").innerHTML=G.map(function(g){
   return '<div class="al-ladder"><h2>'+g[0]+'</h2><div class="sub">'+g[1]+'</div><div class="al-rails">'+
@@ -111,7 +138,7 @@ function render(){
 function fail(msg){
  var st=$("status");st.className="al-status down";
  st.innerHTML="<small>Status unavailable</small><b>Unknown</b><div class=\"note\" style=\"color:#d9cf9b;margin:0\">"+esc(msg)+"</div>";
- $("ladders").innerHTML="";$("meta").textContent="";$("ex").hidden=true;
+ $("ladders").innerHTML="";$("pace").innerHTML="";$("meta").textContent="";$("ex").hidden=true;
 }
 function load(){
  fetch(URL,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(d){
