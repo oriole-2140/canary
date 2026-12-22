@@ -6,12 +6,12 @@
 <title>Canary</title>
 <meta name="claude:search" content="Canary is a blockchain prototype that measures progress in quantum and lattice attacks with public bounty vaults and changes its signature rules from that record. The site shows the live alarm-ladder status, a normal, alert and rescue transition drill, uses, a draft token allocation, the author's signing-key fingerprint and how to run the devnet. A project homepage with a canary-yellow band and ladder graphic.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=bk1">
 </head>
 <body>
 <header class="top">
  <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="14" cy="19" rx="10" ry="8" fill="#17160f"/><circle cx="22" cy="11" r="6" fill="#17160f"/><path d="M27 10l5 2-5 2z" fill="#17160f"/><circle cx="23.5" cy="10" r="1.3" fill="#ffd21f"/></svg>Canary</a>
- <nav><a href="index.html" aria-current="page">Home</a><a href="whitepaper.html">Whitepaper</a><a href="alarm.html">Alarm board</a><a href="#drill">Drill</a><a href="#bft">Consensus</a><a href="#token">Token</a><a href="#dev">Developers</a></nav>
+ <nav><a href="index.html" aria-current="page">Home</a><a href="whitepaper.html">Whitepaper</a><a href="alarm.html">Alarm board</a><a href="#break">Break a key</a><a href="#drill">Drill</a><a href="#bft">Consensus</a><a href="#token">Token</a><a href="#dev">Developers</a></nav>
 </header>
 
 <section class="hero band">
@@ -27,6 +27,36 @@
   </div>
  </div>
 </section>
+
+<section class="band bk" id="break" data-state="idle"><div class="wrap">
+ <div class="bk-head">
+  <h2>Break a key yourself</h2>
+  <p>Your browser is about to recover a secret number from nothing but its public key. This is a real attack, Pollard's rho, on an elliptic curve small enough to fall in seconds. Then see what the real rungs would cost.</p>
+ </div>
+ <div class="bk-grid">
+  <div class="bk-stage">
+   <canvas id="bk-canvas" width="640" height="640" role="img" aria-label="Every dot is a point the attack has visited on the curve"></canvas>
+   <svg id="bk-bird" viewBox="0 0 120 120" aria-hidden="true"><g class="cage"><path d="M16 104V40a44 44 0 0 1 88 0v64" fill="none" stroke="#ffd21f" stroke-width="3"/><path d="M38 104V28M60 104V20M82 104V28" stroke="#ffd21f" stroke-width="2.5" fill="none"/><path d="M12 104h96" stroke="#ffd21f" stroke-width="4"/></g><g class="bird"><ellipse cx="58" cy="82" rx="17" ry="13" fill="#ffd21f"/><circle cx="72" cy="66" r="10" fill="#ffd21f"/><path d="M81 64l10 3-10 3z" fill="#ff9d1f"/><circle cx="75" cy="64" r="2" fill="#17160f"/><path d="M42 84l-14 6 14 2z" fill="#ffd21f"/></g></svg>
+   <div class="bk-flash" aria-hidden="true">KEY BROKEN</div>
+  </div>
+  <div class="bk-side">
+   <div class="bk-pills" role="group" aria-label="Key size"><span>Key size</span>
+    <button type="button" data-bits="30" aria-pressed="false">30 bits</button>
+    <button type="button" data-bits="34" aria-pressed="true">34 bits</button>
+    <button type="button" data-bits="38" aria-pressed="false">38 bits</button></div>
+   <p class="bk-small">Typical work: <span id="bk-need"></span>.</p>
+   <dl class="bk-dl">
+    <dt>Secret number (hidden from the attack)</dt><dd class="mono" id="bk-secret">•••••••••••</dd>
+    <dt>Public key the attack sees</dt><dd class="mono" id="bk-pub">–</dd>
+    <dt>Recovered by your browser</dt><dd class="mono" id="bk-found">press the button</dd>
+   </dl>
+   <div class="bk-meters"><div><b id="bk-iters">0</b><span>curve operations</span></div><div><b id="bk-rate">–</b><span>speed</span></div><div><b id="bk-time">0.0 s</b><span>time</span></div></div>
+   <div class="btns"><button type="button" class="btn dark" id="bk-go">Break it</button><button type="button" class="btn" id="bk-snd" aria-pressed="true">Sound on</button></div>
+  </div>
+ </div>
+ <div class="bk-out" id="bk-out" hidden aria-live="polite"></div>
+ <p class="note">A toy: real Canary rungs use 160 to 256 bit curves. Nothing leaves your browser; the secret is a random number made for each run. Times are estimates from your own measured speed and vary from run to run.</p>
+</div></section>
 
 <section class="band"><div class="wrap">
  <h2>Devnet status</h2>
@@ -150,5 +180,6 @@ const tok=[['Open mining',76],['Block rewards (validators)',19],['Alarm-ladder v
 document.getElementById('bars').innerHTML=tok.map(([n,v])=>`<div class="brow"><span>${n}</span><div class="t"><i style="width:${v}%"></i></div><span class="v">${v}%</span></div>`).join('');
 }
 </script>
+<script src="break.js?v=bk3"></script>
 </body>
 </html>

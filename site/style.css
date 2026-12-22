@@ -91,3 +91,49 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .netsteps{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:6px}
 .netsteps li{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;font-size:14px}
 .netsteps .mono{color:var(--soft);font-size:12.5px}
+
+/* ---- Break a key yourself ---- */
+.bk{background:#17160f;color:#f2efe3}
+.bk h2{color:#ffd21f}
+.bk-head p{max-width:760px;color:#d8d4c2}
+.bk-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(18px,3vw,40px);align-items:start;margin-top:8px}
+.bk-stage{position:relative;border:1px solid #3a3727;border-radius:14px;overflow:hidden;background:#17160f;aspect-ratio:1}
+.bk-stage canvas{width:100%;height:100%;display:block}
+#bk-bird{position:absolute;right:12px;bottom:10px;width:84px;height:84px;filter:drop-shadow(0 2px 6px #000a)}
+#bk-bird .bird{transform-origin:60px 90px;transition:transform .5s}
+.bk[data-state=run] #bk-bird .bird{animation:bkshake .35s infinite}
+.bk[data-state=fell] #bk-bird .cage{opacity:.15;transition:opacity .6s}
+.bk[data-state=fell] #bk-bird .bird{animation:bkhop .7s 3}
+.bk-flash{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.6);font-weight:900;letter-spacing:.08em;font-size:clamp(22px,4vw,38px);color:#17160f;background:#ffd21f;padding:6px 18px;border-radius:10px;opacity:0;pointer-events:none}
+.bk[data-state=fell] .bk-flash{animation:bkpop 2.4s forwards}
+@keyframes bkshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px) rotate(-3deg)}75%{transform:translateX(2px) rotate(3deg)}}
+@keyframes bkhop{0%,100%{transform:translateY(0)}40%{transform:translateY(-12px)}}
+@keyframes bkpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.bk-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bk-pills span{font-size:14px;font-weight:700;color:#b9b5a4;margin-right:4px}
+.bk-pills button,.bk .btn{font:inherit;cursor:pointer}
+.bk-pills button{min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid #6b6750;background:transparent;color:#f2efe3;font-weight:700}
+.bk-pills button[aria-pressed=true]{background:#ffd21f;color:#17160f;border-color:#ffd21f}
+.bk-pills button:disabled{opacity:.5;cursor:not-allowed}
+.bk-small{font-size:14px;color:#b9b5a4;margin:8px 0 12px}
+.bk-dl{margin:0 0 14px;display:grid;gap:2px}
+.bk-dl dt{font-size:13px;color:#b9b5a4;margin-top:8px}
+.bk-dl dd{margin:0;font-size:16px;color:#ffd21f;word-break:break-all}
+.bk-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.bk-meters div{border:1px solid #3a3727;border-radius:10px;padding:10px 12px;background:#1f1d14}
+.bk-meters b{display:block;font-size:clamp(16px,2.2vw,21px);font-variant-numeric:tabular-nums;color:#fff}
+.bk-meters span{font-size:12.5px;color:#b9b5a4}
+.bk .btn{border-color:#ffd21f;color:#ffd21f;background:transparent}
+.bk .btn.dark{background:#ffd21f;color:#17160f}
+.bk .btn:focus-visible,.bk-pills button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bk-out{margin-top:20px;border:1px solid #3a3727;border-radius:14px;padding:clamp(14px,2.4vw,24px);background:#1f1d14}
+.bk-out h3{margin:0 0 8px;color:#ffd21f}
+.bk-t{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:15px}
+.bk-t th,.bk-t td{padding:8px 10px;border-bottom:1px solid #3a3727;text-align:left}
+.bk-t .r{text-align:right;font-variant-numeric:tabular-nums}
+.bk-t b{color:#ff8f78}
+.bk-sc{font-size:14px;color:#b9b5a4}
+.bk-q{border-left:3px solid #ffd21f;padding-left:12px;margin-top:14px}
+.bk .note{color:#8f8b78}
+@media(max-width:900px){.bk-grid{grid-template-columns:minmax(0,1fr)}.bk-stage{max-width:420px}}
+@media(prefers-reduced-motion:reduce){.bk[data-state=run] #bk-bird .bird,.bk[data-state=fell] #bk-bird .bird,.bk[data-state=fell] .bk-flash{animation:none}.bk[data-state=fell] .bk-flash{opacity:1}}
