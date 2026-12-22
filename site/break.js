@@ -67,14 +67,14 @@
 
   const $ = (s) => root.querySelector(s);
   const cv = $("#bk-canvas"), ctx = cv.getContext("2d");
-  const btn = $("#bk-go"), cage = $("#bk-bird"), out = $("#bk-out"), sizes = [...root.querySelectorAll("[data-bits]")];
+  const btn = $("#bk-go"), out = $("#bk-out"), sizes = [...root.querySelectorAll("[data-bits]")];
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let bits = 34, worker = null, running = false, sound = true, runs = [], ac = null;
 
   const fmt = (n) => Math.round(n).toLocaleString("en-US");
   const eng = (x) => { // 1.2 x 10^19
     if (x < 1e6) return fmt(x);
-    const e = Math.floor(Math.log10(x)); return (x / 10 ** e).toFixed(1) + " × 10" + String(e).split("").map((d) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]).join("");
+    const e = Math.floor(Math.log10(x)); return (x / 10 ** e).toFixed(1) + " × 10<sup>" + e + "</sup>";
   };
   function human(sec) {
     if (sec < 1) return (sec * 1000).toFixed(0) + " ms";
@@ -86,8 +86,8 @@
   }
 
   function clear() {
-    ctx.fillStyle = "#17160f"; ctx.fillRect(0, 0, cv.width, cv.height);
-    ctx.strokeStyle = "rgba(255,210,31,.08)"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = "#e6e6e6"; ctx.lineWidth = 1;
     for (let i = 1; i < 8; i++) { const v = (i * cv.width) / 8; ctx.beginPath(); ctx.moveTo(v, 0); ctx.lineTo(v, cv.height); ctx.moveTo(0, v); ctx.lineTo(cv.width, v); ctx.stroke(); }
   }
   function dot(px, py, c, r) { ctx.fillStyle = c; ctx.fillRect(px * cv.width - r / 2, py * cv.height - r / 2, r, r); }
@@ -124,13 +124,13 @@
       else if (m.type === "progress") {
         $("#bk-iters").textContent = fmt(m.iters * 3); $("#bk-time").textContent = (m.ms / 1000).toFixed(1) + " s";
         $("#bk-rate").textContent = fmt((m.iters * 3) / (m.ms / 1000)) + " /s";
-        for (let i = 0; i < m.pts.length; i += 2) dot(m.pts[i], m.pts[i + 1], "rgba(255,210,31,.8)", 2.2);
+        for (let i = 0; i < m.pts.length; i += 2) dot(m.pts[i], m.pts[i + 1], "rgba(0,0,0,.7)", 2.2);
       } else if (m.type === "done") {
         const ok = BigInt(m.k) === secret;
         const ops = m.iters * 3, sec = m.ms / 1000;
-        dot(m.cx, m.cy, "#fff", 9); ctx.strokeStyle = "#ff6a4d"; ctx.lineWidth = 2; ctx.beginPath();
+        dot(m.cx, m.cy, "#000", 9); ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.beginPath();
         ctx.arc(m.cx * cv.width, m.cy * cv.height, 16, 0, 7); ctx.stroke();
-        $("#bk-secret").textContent = secret.toString(); $("#bk-found").textContent = ok ? m.k + "  ✓ the same number" : m.k + " (does not match, please retry)";
+        $("#bk-secret").textContent = secret.toString(); $("#bk-found").textContent = ok ? m.k + " (the same number)" : m.k + " (does not match, please retry)";
         $("#bk-iters").textContent = fmt(ops); $("#bk-time").textContent = sec.toFixed(2) + " s";
         $("#bk-rate").textContent = fmt(ops / sec) + " /s";
         runs.push({ bits, ops, sec }); stop(); setState(ok ? "fell" : "idle"); if (ok) { chirp(); report(); }
@@ -149,14 +149,14 @@
       return `<tr><td>${id}</td><td class="r">${eng(ops)}</td><td class="r"><b>${human(sec)}</b></td></tr>`;
     }).join("");
     const age = 1.38e10, y192 = Math.sqrt((Math.PI * 2 ** 192) / 4) / opsPerSec / (86400 * 365.25), y160 = Math.sqrt((Math.PI * 2 ** 160) / 4) / opsPerSec / (86400 * 365.25);
-    const scale = runs.length > 1 ? "<p class=\"bk-sc\">Your runs: " + runs.map((r) => `${r.bits}-bit took ${r.sec.toFixed(1)} s`).join(", ") + ". Each 4 extra bits should cost about 4 times the work.</p>" : "";
+    const scale = runs.length > 1 ? "<p>Your runs: " + runs.map((r) => `${r.bits}-bit took ${r.sec.toFixed(1)} s`).join(", ") + ". Each 4 extra bits should cost about 4 times the work.</p>" : "";
     out.innerHTML =
       `<h3>You just did what a rung measures</h3>
        <p>A ${last.bits}-bit key fell to your browser in <b>${last.sec.toFixed(1)} seconds</b>, using ${fmt(last.ops)} curve operations. The cost grows as the square root of the key space, so this is what the real rungs would take <em>on this machine, today</em>:</p>
        <table class="bk-t"><thead><tr><th>Rung</th><th class="r">Operations</th><th class="r">Time on your machine</th></tr></thead><tbody>${rows}</tbody></table>
-       <p>On this machine the 160-bit rung would take ${eng(y160 / age)} times the age of the universe. Yet a million machines, each a million times faster, would crack it in ${human(y160 * 365.25 * 86400 / 1e12)}, and the 192-bit rung would still hold for ${eng(y192 / 1e12)} years. That is what a ladder is for: the cheap rungs fall first, and each one that falls tells the world how much stronger the attackers have become.</p>
+       <p>On this machine the 160-bit rung would take ${y160 / age < 1.5 ? "about" : "about " + eng(y160 / age) + " times"} the age of the universe. Yet a million machines, each a million times faster, would crack it in ${human(y160 * 365.25 * 86400 / 1e12)}, and the 192-bit rung would still hold for ${eng(y192 / 1e12)} years. That is what a ladder is for: the cheap rungs fall first, and each one that falls tells the world how much stronger the attackers have become.</p>
        ${scale}
-       <p class="bk-q">A large enough quantum computer does not pay this square-root price. It runs Shor's algorithm and the same keys fall in polynomial time. Canary keeps public vaults on these exact curves, so the day this table stops being true, the ledger hears it first, rings the alarm and changes the signature rules for everyone.</p>`;
+       <p>A large enough quantum computer does not pay this square-root price. It runs Shor's algorithm and the same keys fall in polynomial time. Canary keeps public vaults on these exact curves, so the day this table stops being true, the ledger hears it first, rings the alarm and changes the signature rules for everyone.</p>`;
     out.hidden = false;
   }
 

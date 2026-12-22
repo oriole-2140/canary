@@ -1,0 +1,37 @@
+/* The home page is set like the whitepaper (paper.css is loaded first): white page, black Latin Modern, table rules only.
+   No colour, no cards, no icons. This file adds only what the paper does not have: a link line, code, and the demo's controls. */
+.links{font-size:16px;margin:-6px 0 30px;text-align:center}
+.links a{display:inline-block;padding:5px 7px}
+.sheet h2{margin-top:44px}
+.sheet h3{margin-bottom:4px}
+p.lead{margin-bottom:0}
+sup{font-size:.72em;line-height:0}
+em{font-style:italic}
+pre{overflow-x:auto;margin:12px 0 16px;font:15px/1.45 "Courier New",Courier,monospace}
+.mono{font-family:"Courier New",Courier,monospace;font-size:.9em;overflow-wrap:anywhere}
+.fpr{text-align:center;hyphens:none}
+tr.g td{padding-top:10px;font-style:italic}
+td.w{white-space:nowrap}
+table.w1{width:auto}
+table.w1,.bk-m{border-top:1.5px solid #000}
+th.n{width:4.5em}
+table.w1 td:first-child{padding-right:28px}
+.say{display:block;font-style:italic}
+
+.bk-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin:18px 0}
+#bk-canvas{display:block;width:100%;aspect-ratio:1;border:1px solid #000}
+.sheet button{font:inherit;font-size:16px;min-height:36px;padding:0 12px;border:1px solid #000;border-radius:0;background:#fff;color:#000;cursor:pointer}
+.sheet button:hover:not(:disabled){text-decoration:underline}
+.sheet button:focus-visible{outline:2px solid #000;outline-offset:2px}
+.sheet button:disabled{color:#767676;border-color:#767676;cursor:not-allowed}
+.bk-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sheet .bk-pills button[aria-pressed=true]{background:#000;color:#fff}
+.sheet .bk-pills button[aria-pressed=true]:disabled{background:#767676;color:#fff}
+.bk-small{font-size:15px;margin:6px 0 10px;text-align:left}
+.bk-dl{margin:0 0 12px;font-size:16px;line-height:1.35}
+.bk-dl dt{margin-top:6px}
+.bk-dl dd{margin:0;overflow-wrap:anywhere;font-weight:700}
+.bk-m{margin-bottom:14px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.bk-t{margin:12px 0 16px}
+@media(max-width:600px){.bk-grid{grid-template-columns:minmax(0,1fr)}.sheet button{min-height:44px}.links a{padding:9px 7px}.wide{min-width:560px}}
