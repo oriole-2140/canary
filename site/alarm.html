@@ -5,104 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Canary alarm board</title>
 <meta name="description" content="Is the Canary alarm ladder holding? Fourteen public bounty vaults, each locked by a deliberately weakened key, and what the chain has recorded about them.">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
-<link rel="stylesheet" href="style.css">
-<style>
-.al-hero .wrap{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(20px,4vw,48px);align-items:end}
-.al-status{background:#17160f;color:#ffd21f;border-radius:14px;padding:18px 20px}
-.al-status small{display:block;color:#d9cf9b;font-size:13px}
-.al-status b{display:block;font-size:clamp(26px,3.2vw,36px);line-height:1.12;margin:4px 0 10px;font-weight:800}
-.al-status.rescue b,.al-status.down b{color:#ff8a70}
-.al-steps{display:flex;gap:6px}
-.al-steps span{flex:1;font-size:12.5px;font-weight:700;text-align:center;padding:5px 0;border-radius:99px;border:1.5px solid #6b6430;color:#c2b878}
-.al-steps span.on{background:#ffd21f;color:#17160f;border-color:#ffd21f}
-.al-steps span.on.rescue{background:#ff8a70;border-color:#ff8a70}
-.al-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 18px;font-size:14px;color:var(--soft)}
-.al-btn{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-.al-btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.al-btn:focus-visible{outline:3px solid var(--canary);outline-offset:2px}
-.al-warn{border-left:5px solid var(--alarm);background:var(--panel);padding:10px 14px;border-radius:0 10px 10px 0;margin:0 0 18px;font-size:15px}
-.al-answer{border:1.5px solid var(--line);border-left:8px solid var(--ok);background:var(--panel);border-radius:12px;padding:16px 20px;margin:0 0 18px}
-.al-answer.early{border-left-color:#c9a100}
-.al-answer.alert{border-left-color:#d97706}
-.al-answer.rescue,.al-answer.down{border-left-color:var(--alarm)}
-.al-answer h2{font-size:clamp(20px,2.4vw,26px);line-height:1.2;margin:0 0 6px}
-.al-answer p{margin:0 0 8px;font-size:16px;max-width:68ch}
-.al-answer ul{margin:6px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.al-answer li{font-size:14.5px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px}
-.al-answer li b{display:block;font-size:13px;color:var(--soft);font-weight:700;margin-bottom:2px}
-.al-pace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 22px}
-.al-pace div{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
-.al-pace h3{font-size:13px;font-weight:700;color:var(--soft);margin:0 0 4px;letter-spacing:.02em}
-.al-pace b{display:block;font-size:clamp(20px,2.4vw,26px);line-height:1.15;font-weight:800}
-.al-pace p{margin:4px 0 0;font-size:13.5px;color:var(--soft)}
-.al-pace .hot b{color:var(--alarm)}
-.al-fallen{margin:0 0 22px}
-.al-fallen h2{font-size:20px;margin:0 0 10px}
-.al-fallen .al-rung{margin-bottom:8px}
-.al-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
-.al-left{display:flex;flex-direction:column;gap:22px;min-width:0}
-.al-ladder{background:var(--panel);border:1.5px solid var(--ink);border-radius:14px;padding:16px 18px 10px}
-.al-ladder h2{font-size:20px;margin:0}
-.al-ladder .sub{color:var(--soft);font-size:14px;margin:2px 0 14px}
-.al-rung{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:var(--bg);border:1.5px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
-.al-rung .id{font-weight:800}
-.al-rung .nm{font-size:13.5px;margin-left:6px}
-.al-rung .fxl{display:block;font-size:12.5px;color:var(--soft);line-height:1.3}
-.al-rung .cost{font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft);white-space:nowrap}
-.al-rung .why{grid-column:1/-1;font-size:13.5px}
-.al-bar{grid-column:1/-1;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
-.al-bar i{display:block;height:100%;background:var(--coal)}
-.al-chip{font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 10px;border:1.5px solid var(--line);color:var(--soft);white-space:nowrap;justify-self:end}
-.al-chip:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:0}
-.al-rung.gone{border-color:var(--alarm);background:light-dark(#fff3f0,#2a1511)}
-.al-rung.gone .al-chip{background:var(--alarm);border-color:var(--alarm);color:light-dark(#fff,#1b0c08)}
-.al-rung.gone .al-chip:before{border-radius:0;clip-path:polygon(0 0,100% 0,50% 100%);background:currentColor}
-.al-read{background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:14px 18px}
-.al-read h2{font-size:18px;margin:0 0 8px}
-.al-read ul{margin:0;padding-left:18px;font-size:14.5px}
-.al-read li{margin:0 0 6px}
-.al-limit{margin:10px 0 0;border-left:5px solid #d97706;background:var(--bg);padding:8px 12px;border-radius:0 8px 8px 0;font-size:14.5px}
-@media(max-width:760px){.al-hero .wrap,.al-pace,.al-answer ul{grid-template-columns:minmax(0,1fr)}.al-cols{grid-template-columns:minmax(0,1fr)}.al-left{display:contents}.al-ladder.c{order:1}.al-ladder.l{order:2}.al-read{order:3}}
-@media(prefers-reduced-motion:no-preference){.al-bar i{transition:width .4s}}
-</style>
+<link rel="stylesheet" href="paper.css?v=plain4">
+<link rel="stylesheet" href="home.css?v=3">
 </head>
 <body>
-<header class="top">
- <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="14" cy="19" rx="10" ry="8" fill="#17160f"/><circle cx="22" cy="11" r="6" fill="#17160f"/><path d="M27 10l5 2-5 2z" fill="#17160f"/><circle cx="23.5" cy="10" r="1.3" fill="#ffd21f"/></svg>Canary</a>
- <nav><a href="index.html">Home</a><a href="whitepaper.html">Whitepaper</a><a href="alarm.html" aria-current="page">Alarm board</a></nav>
+<div class="bar"><a href="index.html">← Canary home</a></div>
+<main class="sheet">
+<header class="title">
+ <h1>Canary alarm board: is the ladder holding?</h1>
 </header>
+<p>Fourteen public bounty vaults, each locked by a deliberately weakened key. When one falls, the chain records it and the signature rules change.</p>
 
-<section class="hero al-hero band">
- <div class="wrap">
-  <div>
-   <h1>Is the ladder holding?</h1>
-   <p class="lead">Fourteen public bounty vaults, each locked by a deliberately weakened key. When one falls, the chain records it and the signature rules change.</p>
-  </div>
-  <div class="al-status" id="status" role="status" aria-live="polite"><small>Reading the chain</small><b>Loading</b></div>
- </div>
-</section>
+<div class="al-status" id="status" role="status" aria-live="polite"><b>Reading the chain</b></div>
+<div id="warn"></div>
+<div id="answer" aria-live="polite"></div>
+<div id="fallen"></div>
+<div id="pace"></div>
+<div id="cols"></div>
+<p class="btns"><button type="button" id="ex" aria-pressed="false" hidden>Preview a fallen ladder</button></p>
+<noscript><p>This page needs JavaScript to read <a href="alarm/status.json">alarm/status.json</a>. The same data is in that file.</p></noscript>
 
-<section class="band"><div class="wrap">
- <div id="warn"></div>
- <div class="al-answer" id="answer" aria-live="polite"></div>
- <div class="al-tools">
-  <button class="al-btn" id="bars" aria-pressed="false" hidden>Show cost bars</button>
-  <button class="al-btn" id="ex" aria-pressed="false" hidden>Preview a fallen ladder</button>
-  <span class="mono" id="meta"></span>
- </div>
- <div class="al-pace" id="pace" aria-label="How fast the ladder is falling"></div>
- <div class="al-fallen" id="fallen"></div>
- <div class="al-cols" id="cols"></div>
- <noscript><p class="note">This page needs JavaScript to read <a href="alarm/status.json">alarm/status.json</a>. The same data is in that file.</p></noscript>
- <p class="note" style="margin-top:16px">Raw data: <a href="alarm/status.json">alarm/status.json</a>, rewritten about once a minute from a running node. If the node stops answering this page says so; it never shows an invented state. More in the <a href="whitepaper.html">whitepaper</a>, Section 5.</p>
-</div></section>
+<h2>How to read this</h2>
+<p>Each rung is a public puzzle set below the strength of the real signature. When someone solves one, the chain records it and pays a share of the vault.</p>
+<p>Calibration rungs change nothing. One fallen alert rung moves Canary to Alert (two signatures). Two rescue rungs plus a waiting period move it to Rescue (hash signature only). Costs are our estimates, not measurements.</p>
+<p><b>What this cannot show.</b> A sudden jump that breaks everything at once, or an attacker who never claims a rung, would give no warning here. Hardened addresses are the protection for that.</p>
 
-<footer class="band"><div class="wrap"><span>Canary is research code. Its coins have no value on the testnet.</span><span>ORIOLE-2140, a pen name that exists only as a signing key.</span></div></footer>
+<p class="note">Raw data: <a href="alarm/status.json">alarm/status.json</a>, rewritten about once a minute from a running node. If the node stops answering this page says so; it never shows an invented state. More in the <a href="whitepaper.html">whitepaper</a>, Section 5.</p>
+<footer class="end">Canary is research code. Its coins have no value on the testnet. ORIOLE-2140 is a pen name that exists only as a signing key.</footer>
+</main>
 
 <script>
 (function(){
-var URL="alarm/status.json",STALE_MIN=15,live=null,ex=false,bars=false;
+var URL="alarm/status.json",STALE_MIN=15,live=null,ex=false;
 var EX_FALLEN={"ecc-192":120,"sis-58":131,"sis-89":134};   // an example, not a record
 var $=function(i){return document.getElementById(i)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -128,79 +62,69 @@ function pace(d){     // same rules as canary/alarm.py: the gaps between falls, 
 }
 function paceHtml(d){
  var p=pace(d),T={none:"Nothing has fallen yet, so there is no pace to read.",too_few:"One gap is not a trend. A pace needs at least three falls.",shrinking:"Gaps are getting shorter: the field is moving faster.",growing:"Gaps are getting longer.",steady:"Gaps are about the same."};
- var c1=p.falls?'<b>'+dur(p.since,p.secs)+'</b><p>'+p.since.toLocaleString("en-US")+' blocks since the last rung fell</p>':'<b>No falls</b><p>Every rung is holding</p>';
- var c2=p.gaps.length?'<b>'+p.gaps.map(function(g){return dur(g,p.secs)}).join(" → ")+'</b><p>'+T[p.trend]+'</p>':'<b>—</b><p>'+T[p.trend]+'</p>';
- var c3=p.near?'<b>'+Math.round(p.near.margin_below_mldsa44)+' bits</b><p>Closest fall to ML-DSA-44 ('+esc(p.near.id)+'). '+(p.nxt?'Next rung up: '+esc(p.nxt.id)+', '+Math.round(p.nxt.margin_below_mldsa44)+' bits.':'No lattice rung is left.')+'</p>':
-  '<b>'+(p.last?Math.round(p.last.margin_below_mldsa44):"—")+' bits</b><p>Nearest rung to ML-DSA-44 is still holding'+(p.last?' ('+esc(p.last.id)+')':'')+'.</p>';
- return'<div><h3>Since the last fall</h3>'+c1+'</div><div class="'+(p.trend=="shrinking"?"hot":"")+'"><h3>Gaps between falls</h3>'+c2+'</div><div><h3>Margin left</h3>'+c3+'</div>';
+ var c1=p.falls?[dur(p.since,p.secs),p.since.toLocaleString("en-US")+' blocks since the last rung fell.']:['no falls','Every rung is holding.'];
+ var c2=[p.gaps.length?p.gaps.map(function(g){return dur(g,p.secs)}).join(", then "):'—',p.trend=="shrinking"?'<b>'+T.shrinking+'</b>':T[p.trend]];
+ var c3=p.near?[Math.round(p.near.margin_below_mldsa44)+' bits','Closest fall to ML-DSA-44 ('+esc(p.near.id)+'). '+(p.nxt?'Next rung up: '+esc(p.nxt.id)+', '+Math.round(p.nxt.margin_below_mldsa44)+' bits.':'No lattice rung is left.')]:
+  [(p.last?Math.round(p.last.margin_below_mldsa44):"—")+' bits','Nearest rung to ML-DSA-44 is still holding'+(p.last?' ('+esc(p.last.id)+')':'')+'.'];
+ return'<h2>How fast the ladder is falling</h2><div class="tw"><table class="w1"><tbody>'+[['Since the last fall',c1],['Gaps between falls',c2],['Margin left',c3]].map(function(r){
+  return'<tr><td>'+r[0]+'</td><td>'+r[1][0]+'</td><td>'+r[1][1]+'</td></tr>'}).join("")+'</tbody></table></div>';
 }
-var WALLET='<li><b>Hardened address</b>Already signs twice, so it works the same in every phase.</li><li><b>Ordinary address</b>';
+var WALLET='<p><b>Hardened address.</b> Already signs twice, so it works the same in every phase.</p><p><b>Ordinary address.</b> ';
 function answer(d,old){
  var n=d.fallen.length,ph=d.phase,cal=d.rungs.filter(function(r){return r.state=="fallen"&&r.effect=="calibration"}).length;
- if(old)return{cls:"down",h:"Unknown. Do not assume it is fine.",p:"The node has not reported for a while. Treat the state as unknown until this page updates.",li:""};
- if(ph=="rescue")return{cls:"rescue",h:"Rescue: only the hash signature counts.",p:"Two rescue rungs have fallen and the waiting period has passed. Transactions now need the hash-based (SLH-DSA) signature; ML-DSA signatures no longer count.",
-  li:'<li><b>Every address</b>Spend with your wallet software; it signs with the hash key by itself. Keep your wallet file: the rescue key lives in it.</li>'};
- if(ph=="alert")return{cls:"alert",h:"Alert: every transaction now carries two signatures.",p:"A lattice rung has fallen, so one ML-DSA signature is no longer enough. This does not mean ML-DSA is broken; the safety margin is smaller than planned.",
-  li:WALLET.slice(0,WALLET.indexOf('<li><b>Ordinary'))+'<li><b>Ordinary address</b>Update your wallet and node software. It adds the second signature by itself. Keep your wallet file.</li>'};
- var base=WALLET+'Needs one signature now. The wallet adds the second by itself if the ladder reaches Alert.</li>';
- if(d.ecc_alarm)return{cls:"early",h:"An outside signal. No Canary rule has changed.",p:"A curve rung has fallen. That measures quantum capability outside Canary; Canary signatures do not use curves. Watch the pace below.",li:base};
- if(n)return{cls:"early",h:"Early signals. No rule has changed.",p:n+" low rung"+(n>1?"s have":" has")+" fallen. Low rungs show how fast attackers move. Rules change only when an alert rung falls.",li:base};
- return{cls:"ok",h:"Nothing to do.",p:"No rung has fallen. Wallets and nodes work as usual.",li:base};
+ if(old)return{h:"Unknown. Do not assume it is fine.",p:"The node has not reported for a while. Treat the state as unknown until this page updates.",li:""};
+ if(ph=="rescue")return{h:"Rescue: only the hash signature counts.",p:"Two rescue rungs have fallen and the waiting period has passed. Transactions now need the hash-based (SLH-DSA) signature; ML-DSA signatures no longer count.",
+  li:'<p><b>Every address.</b> Spend with your wallet software; it signs with the hash key by itself. Keep your wallet file: the rescue key lives in it.</p>'};
+ if(ph=="alert")return{h:"Alert: every transaction now carries two signatures.",p:"A lattice rung has fallen, so one ML-DSA signature is no longer enough. This does not mean ML-DSA is broken; the safety margin is smaller than planned.",
+  li:WALLET.slice(0,WALLET.indexOf('<p><b>Ordinary'))+'<p><b>Ordinary address.</b> Update your wallet and node software. It adds the second signature by itself. Keep your wallet file.</p>'};
+ var base=WALLET+'Needs one signature now. The wallet adds the second by itself if the ladder reaches Alert.</p>';
+ if(d.ecc_alarm)return{h:"An outside signal. No Canary rule has changed.",p:"A curve rung has fallen. That measures quantum capability outside Canary; Canary signatures do not use curves. Watch the pace below.",li:base};
+ if(n)return{h:"Early signals. No rule has changed.",p:n+" low rung"+(n>1?"s have":" has")+" fallen. Low rungs show how fast attackers move. Rules change only when an alert rung falls.",li:base};
+ return{h:"Nothing to do.",p:"No rung has fallen. Wallets and nodes work as usual.",li:base};
 }
 var WHY={calibration:"Calibration rung: no rule changes.",ecc_alarm:"Raised the outside alarm.",alert:"Moved Canary to Alert.",rescue:"Counts toward Rescue (two are needed, then a waiting period)."};
-function fx(r){return r.effect=="ecc_alarm"?"outside alarm":r.effect=="alert"?"moves to alert":r.effect=="rescue"?"counts toward rescue":"calibration"}
+function fx(r){return r.effect=="ecc_alarm"?"outside alarm":r.effect=="alert"?"moves to alert":r.effect=="rescue"?"counts toward rescue":"no rule change"}
 function bits(r){return r.kind=="curve"?r.bits/2:r.cost_log2}
-function cost(r){var b=bits(r);return b==null?"":"cost about 2^"+Math.round(b)}
+function cost(r){var b=bits(r);return b==null?"":"2<sup>"+Math.round(b)+"</sup>"}
 function short(l){return String(l||"").replace(/ rung/,"").replace(/,? about 2\^\d+/,"").replace(/\(n=\d+, second seed\)/,"(second seed)").replace(/\s*\(n=\d+\)/,"").replace(/,\s*(alert|rescue)\s*$/,"").replace(/,\s*alert,?\s*$/,"").trim()}
-function row(r,d,more){
- var gone=r.state=="fallen",w=Math.min(100,bits(r)/1.3),secs=(d.pace&&d.pace.block_seconds)||60;
- return '<div class="al-rung'+(gone?" gone":"")+'"><div><span class="id mono">'+esc(r.id)+'</span><span class="nm">'+esc(short(r.label))+'</span><span class="fxl">'+fx(r)+" · vault share "+(r.share_bp/100)+'%</span></div>'+
-  '<div style="text-align:right"><span class="al-chip">'+(gone?"Fallen at block "+r.fallen_at_height:"Holding")+'</span><div class="cost">'+cost(r)+'</div></div>'+
-  (gone&&more?'<div class="why">'+WHY[r.effect]+" "+dur(d.height-r.fallen_at_height,secs)+" ago.</div>":"")+
-  (bars||gone?'<div class="al-bar" aria-hidden="true"><i style="width:'+w+'%"></i></div>':"")+"</div>";
+function row(r){
+ var gone=r.state=="fallen",t=gone?"b":"span";
+ return '<tr><td class="w"><'+t+'>'+esc(r.id)+'</'+t+'></td><td class="w">'+(gone?'<span class="gone">Fallen, block '+r.fallen_at_height+'</span>':"holding")+'</td><td>'+esc(short(r.label))+'</td><td>'+cost(r)+'</td><td class="r">'+(r.share_bp/100)+'%</td><td>'+fx(r)+'</td></tr>';
 }
+var PH={normal:"Phase: Normal. One ML-DSA signature is enough for ordinary addresses.",alert:"Phase: Alert. ML-DSA and hash signatures are both required.",rescue:"Phase: Rescue. Only the hash signature counts."};
 function render(){
  var st=$("status");
  if(!live){return}
  var d=view(live),n=d.fallen.length,ph=d.phase;
  var age=(Date.now()-new Date(d.updated).getTime())/60000,old=!ex&&age>STALE_MIN;
- st.className="al-status "+ph+(old?" down":"");
- st.innerHTML="<small>"+esc(d.chain_id)+" · height "+d.height+(ex?" · EXAMPLE":"")+(old?" · OUT OF DATE":"")+"</small><b>"+(old?"Last known: ":"")+(n?n+" of "+d.rungs_total+" rungs have fallen":"All "+d.rungs_total+" rungs are holding")+"</b>"+
-  '<div class="al-steps" aria-label="Phase: '+ph+'"><span class="'+(ph=="normal"?"on":"")+'" title="Normal: one ML-DSA signature is enough (ordinary addresses)">Normal</span><span class="'+(ph=="alert"?"on":"")+'" title="Alert: ML-DSA and hash signatures are both required">Alert</span><span class="'+(ph=="rescue"?"on rescue":"")+'" title="Rescue: only the hash signature counts">Rescue</span></div>';
- $("meta").textContent="updated "+d.updated.replace("T"," ").replace("Z"," UTC");
- $("warn").innerHTML=ex?'<p class="al-warn"><b>Example.</b> This preview marks three rungs as fallen to show what that looks like. It is not the chain.</p>':
-  age>STALE_MIN?'<p class="al-warn"><b>This status is '+Math.round(age)+' minutes old.</b> The node may have stopped answering. Treat it as unknown until it updates.</p>':"";
+ st.className="al-status"+(n||old||ph!="normal"?" loud":"");
+ st.innerHTML="<b>"+(old?"Last known: ":"")+(n?n+" of "+d.rungs_total+" rungs have fallen":"All "+d.rungs_total+" rungs are holding")+"</b><br>"+(PH[ph]||"Phase: "+esc(ph))+
+  "<small>"+(ex?"EXAMPLE, not the chain. ":"")+(old?"OUT OF DATE. ":"")+esc(d.chain_id)+", height "+Number(d.height).toLocaleString("en-US")+", updated "+esc(d.updated.replace("T"," ").replace("Z"," UTC"))+"</small>";
+ $("warn").innerHTML=ex?'<p><b>Example.</b> This preview marks three rungs as fallen to show what that looks like. It is not the chain.</p>':
+  age>STALE_MIN?'<p><b>This status is '+Math.round(age)+' minutes old.</b> The node may have stopped answering. Treat it as unknown until it updates.</p>':"";
  var a=answer(d,old);
- $("answer").className="al-answer "+a.cls;
- $("answer").innerHTML="<h2>"+a.h+"</h2><p>"+a.p+"</p>"+(a.li?"<ul>"+a.li+"</ul>":"");
+ $("answer").innerHTML="<h2>"+a.h+"</h2><p>"+a.p+"</p>"+a.li;
  $("pace").innerHTML=paceHtml(d);
  var fell=d.rungs.filter(function(r){return r.state=="fallen"}).sort(function(x,y){return y.fallen_at_height-x.fallen_at_height});
- $("fallen").innerHTML=fell.length?"<h2>What has fallen</h2>"+fell.map(function(r){return row(r,d,true)}).join(""):"";
- var G=[["c","Curve ladder","Measures quantum capability",function(r){return r.kind=="curve"}],["l","Lattice ladder","Measures attacks on lattices, including the ML-DSA ring",function(r){return r.kind!="curve"}]];
- var lad=G.map(function(g){
-  return '<div class="al-ladder '+g[0]+'"><h2>'+g[1]+'</h2><div class="sub">'+g[2]+'</div>'+d.rungs.filter(g[3]).slice().reverse().map(function(r){return row(r,d,false)}).join("")+"</div>"});
- var read='<div class="al-read"><h2>How to read this</h2><ul>'+
-  '<li>Each rung is a public puzzle set below the strength of the real signature. When someone solves one, the chain records it and pays a share of the vault.</li>'+
-  '<li>Calibration rungs change nothing. One fallen alert rung moves Canary to <b>Alert</b> (two signatures). Two rescue rungs plus a waiting period move it to <b>Rescue</b> (hash signature only).</li>'+
-  '<li>Costs are our estimates, not measurements. Longer bars mean harder.</li></ul>'+
-  '<p class="al-limit"><b>What this cannot show.</b> A sudden jump that breaks everything at once, or an attacker who never claims a rung, would give no warning here. Hardened addresses are the protection for that.</p></div>';
- $("cols").innerHTML='<div class="al-left">'+lad[0]+read+'</div>'+lad[1];
- $("bars").hidden=false;
+ $("fallen").innerHTML=fell.length?'<h2>What has fallen</h2><div class="tw"><table class="w1"><tbody>'+fell.map(function(r){
+  return'<tr><td class="w"><b>'+esc(r.id)+'</b></td><td>block '+r.fallen_at_height+", "+dur(d.height-r.fallen_at_height,(d.pace&&d.pace.block_seconds)||60)+' ago</td><td>'+WHY[r.effect]+'</td></tr>'}).join("")+"</tbody></table></div>":"";
+ var G=[["Curves: quantum capability",function(r){return r.kind=="curve"}],["Lattices: attacks on lattices, including the ML-DSA ring",function(r){return r.kind!="curve"}]];
+ $("cols").innerHTML='<h2>The ladder</h2><div class="tw"><table class="wide"><thead><tr><th>Rung</th><th>Status</th><th>Problem</th><th>Cost</th><th class="r">Vault share</th><th>If broken</th></tr></thead><tbody>'+G.map(function(g){
+  return'<tr class="g"><td colspan="6">'+g[0]+'</td></tr>'+d.rungs.filter(g[1]).reverse().map(row).join("")}).join("")+'</tbody></table></div><p class="note">Cost is the estimated number of operations to break the rung.</p>';
 }
 function fail(msg){
- var st=$("status");st.className="al-status down";
- st.innerHTML="<small>Status unavailable</small><b>Unknown</b><div class=\"note\" style=\"color:#d9cf9b;margin:0\">"+esc(msg)+"</div>";
- $("cols").innerHTML="";$("pace").innerHTML="";$("fallen").innerHTML="";$("answer").className="al-answer down";
+ var st=$("status");st.className="al-status loud";
+ st.innerHTML="<b>Status unknown</b><br>"+esc(msg);
+ $("cols").innerHTML="";$("pace").innerHTML="";$("fallen").innerHTML="";
  $("answer").innerHTML="<h2>Unknown. Do not assume it is fine.</h2><p>This page could not read the chain's status.</p>";
- $("meta").textContent="";$("ex").hidden=true;$("bars").hidden=true;
+ $("ex").hidden=true;
 }
 function load(){
  fetch(URL,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(d){
   if(!d||!d.rungs||!d.phase)throw new Error("unexpected file");live=d;$("ex").hidden=false;render();
  }).catch(function(e){if(!live)fail("Could not read alarm/status.json ("+e.message+"). The node may be down or not announced yet.")});
 }
-$("ex").onclick=function(e){ex=!ex;e.target.setAttribute("aria-pressed",ex);e.target.textContent=ex?"Back to the live status":"Preview a fallen ladder";render()};
-$("bars").onclick=function(e){bars=!bars;e.target.setAttribute("aria-pressed",bars);e.target.textContent=bars?"Hide cost bars":"Show cost bars";render()};
+$("ex").onclick=function(e){ex=!ex;e.target.setAttribute("aria-pressed",ex);e.target.textContent=ex?"Back to the live status":"Preview a fallen ladder";render();scrollTo(0,0)};
 load();setInterval(load,60000);
 })();
 </script>

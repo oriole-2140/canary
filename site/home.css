@@ -1,4 +1,4 @@
-/* The home page is set like the whitepaper (paper.css is loaded first): white page, black Latin Modern, table rules only.
+/* The home page and the alarm board are set like the whitepaper (paper.css is loaded first): white page, black Latin Modern, table rules only.
    No colour, no cards, no icons. This file adds only what the paper does not have: a link line, code, and the demo's controls. */
 .links{font-size:16px;margin:-6px 0 30px;text-align:center}
 .links a{display:inline-block;padding:5px 7px}
@@ -34,4 +34,11 @@ table.w1 td:first-child{padding-right:28px}
 .bk-m{margin-bottom:14px}
 .btns{display:flex;flex-wrap:wrap;gap:6px}
 .bk-t{margin:12px 0 16px}
+
+/* alarm board: the one place that must shout is a fallen rung, so it is black on white turned over, not coloured */
+.al-status{margin:28px 0;padding:14px 0;border-top:1.5px solid #000;border-bottom:1.5px solid #000;text-align:center}
+.al-status b{font-size:21px}
+.al-status small{display:block;font-size:15px;margin-top:6px}
+.al-status.loud{border-width:4px}
+.gone{background:#000;color:#fff;font-weight:700;padding:1px 6px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 @media(max-width:600px){.bk-grid{grid-template-columns:minmax(0,1fr)}.sheet button{min-height:44px}.links a{padding:9px 7px}.wide{min-width:560px}}
